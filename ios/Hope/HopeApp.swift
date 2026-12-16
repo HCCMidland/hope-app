@@ -1,75 +1,90 @@
 import SwiftUI
 
 /// The Hope Community Church app.
-/// It shows the live web app (the same one at hopemidland.netlify.app), so content
-/// published from the editor appears here without an App Store update.
+/// Every screen is native; the content (sermons, devotional plans, announcements, themes)
+/// comes from what staff publish in the editor, so it updates without an App Store release.
 @main
 struct HopeApp: App {
+    @StateObject private var store = ContentStore()
+    @StateObject private var progress = PlanProgress()
+    @StateObject private var router = Router()
+    @Environment(\.scenePhase) private var scenePhase
+
+    init() {
+        // Keep sermon thumbnails and series art on the phone so scrolling is smooth and offline works.
+        URLCache.shared = URLCache(memoryCapacity: 50 * 1024 * 1024, diskCapacity: 300 * 1024 * 1024)
+        let tab = UITabBarAppearance()
+        tab.configureWithOpaqueBackground()
+        tab.backgroundColor = .white
+        UITabBar.appearance().standardAppearance = tab
+        UITabBar.appearance().scrollEdgeAppearance = tab
+    }
+
     var body: some Scene {
         WindowGroup {
-            ContentView()
+            RootView()
+                .environmentObject(store)
+                .environmentObject(progress)
+                .environmentObject(router)
+                .tint(.hopeRed)
+                .task { await store.refresh() }
+                .onChange(of: scenePhase) { phase in
+                    if phase == .active { Task { await store.refreshIfStale() } }
+                }
         }
     }
 }
 
-enum AppConfig {
-    /// The web app this iPhone app shows. Change it here if the church moves the app to its own domain.
-    static let startURL = URL(string: "https://hopemidland.netlify.app/")!
-    /// Pages on these hosts open inside the app; every other link opens in Safari.
-    static let appHosts: Set<String> = ["hopemidland.netlify.app"]
-    /// After the app has been in the background this long, reload so people see the latest content.
-    static let refreshAfterBackground: TimeInterval = 30 * 60
+struct RootView: View {
+    @EnvironmentObject var store: ContentStore
+    @EnvironmentObject var router: Router
+
+    var body: some View {
+        if store.hasContent {
+            TabView(selection: $router.tab) {
+                tab(.home, "Home", "house") { HomeView() }
+                tab(.watch, "Watch", "play.rectangle") { WatchView() }
+                tab(.devotionals, "Devotionals", "book") { DevotionalsView() }
+                tab(.connect, "Connect", "person.2") { ConnectView() }
+                tab(.give, "Give", "heart") { GiveView() }
+            }
+        } else {
+            StartupView()
+        }
+    }
+
+    private func tab<V: View>(_ id: AppTab, _ title: String, _ icon: String, @ViewBuilder content: () -> V) -> some View {
+        NavigationStack(path: router.path(id)) {
+            content().navigationDestination(for: Route.self) { RouteView(route: $0) }
+        }
+        .tabItem { Label(title, systemImage: icon) }
+        .tag(id)
+    }
 }
 
-struct ContentView: View {
-    @StateObject private var model = WebModel()
+/// Shown only on the very first launch, before any content has downloaded.
+struct StartupView: View {
+    @EnvironmentObject var store: ContentStore
 
     var body: some View {
         ZStack {
-            Color("Slate").ignoresSafeArea()
-
-            WebView(model: model)
-                .ignoresSafeArea()
-                .opacity(model.hasLoaded ? 1 : 0)
-
-            if !model.hasLoaded && !model.failed {
-                Image("LaunchLogo")
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: 120, height: 120)
-            }
-
-            if model.failed {
-                OfflineView { model.retry() }
+            Color.slate.ignoresSafeArea()
+            VStack(spacing: 18) {
+                Image("LaunchLogo").resizable().scaledToFit().frame(width: 120, height: 120)
+                if let error = store.lastError, !store.isRefreshing {
+                    Text(error).font(.hope(15)).foregroundStyle(.white.opacity(0.9))
+                        .multilineTextAlignment(.center).padding(.horizontal, 32)
+                    Button {
+                        Task { await store.refresh() }
+                    } label: {
+                        Text("Try again").font(.hope(15, .bold)).foregroundStyle(.white)
+                            .padding(.horizontal, 28).padding(.vertical, 12)
+                            .background(Color.hopeRed, in: Capsule())
+                    }
+                } else {
+                    ProgressView().tint(.white)
+                }
             }
         }
-        .animation(.easeOut(duration: 0.25), value: model.hasLoaded)
-    }
-}
-
-struct OfflineView: View {
-    let retry: () -> Void
-
-    var body: some View {
-        VStack(spacing: 16) {
-            Image(systemName: "wifi.slash")
-                .font(.system(size: 40, weight: .semibold))
-            Text("You're offline")
-                .font(.title2.bold())
-            Text("Connect to the internet to see sermons, devotionals and what's happening at Hope.")
-                .font(.body)
-                .multilineTextAlignment(.center)
-                .opacity(0.85)
-            Button(action: retry) {
-                Text("Try again")
-                    .font(.headline)
-                    .padding(.horizontal, 28)
-                    .padding(.vertical, 12)
-                    .background(Color.accentColor, in: Capsule())
-            }
-            .padding(.top, 8)
-        }
-        .foregroundStyle(.white)
-        .padding(32)
     }
 }
