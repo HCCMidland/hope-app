@@ -1,7 +1,7 @@
 // Offline support: app shell is cached; content JSON is fetched fresh when online.
-const CACHE = "hope-v2";
+const CACHE = "hope-v3";
 const SHELL = ["./", "index.html", "styles.css", "app.js", "manifest.webmanifest",
-  "assets/logo-white.png", "assets/hero.jpg", "assets/joseph.jpg", "assets/icon-192.png"];
+  "assets/logo-white.png", "assets/hero-worship.jpg", "assets/joseph.jpg", "assets/icon-192.png"];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));

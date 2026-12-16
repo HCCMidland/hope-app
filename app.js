@@ -134,7 +134,7 @@ views.home = () => {
   const featured = state.plans.find(p => !planStatus(p).started) || null;
   topbar();
   return `
-  <section class="hero" style="background-image:url('assets/hero.jpg');background-position:center 20%">
+  <section class="hero" style="background-image:url('assets/hero-worship.jpg');background-position:62% center">
     <p class="big">Welcome</p>
     <p class="sub">Sunday, Together</p>
     <p class="times">Service times | ${church.serviceTimes.map(t => t.replace(":00", "").replace(" AM", "")).join(", ")} AM</p>
