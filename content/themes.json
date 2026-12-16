@@ -1,0 +1,305 @@
+{
+  "themes": [
+    {
+      "name": "Faith & Trust",
+      "description": "Trusting God's plan when you can't see the whole picture."
+    },
+    {
+      "name": "Hard Seasons",
+      "description": "Grief, waiting, failure, and holding on to God when life hurts."
+    },
+    {
+      "name": "Anxiety & Fear",
+      "description": "Stress, worry, fear, and finding God's peace."
+    },
+    {
+      "name": "Joy, Hope & Gratitude",
+      "description": "Learning to rejoice and give thanks in every season."
+    },
+    {
+      "name": "Family & Parenting",
+      "description": "Building a home and raising kids who follow Jesus."
+    },
+    {
+      "name": "Marriage",
+      "description": "God's design for husbands and wives."
+    },
+    {
+      "name": "Forgiveness & Relationships",
+      "description": "Conflict, anger, and loving the people who hurt us."
+    },
+    {
+      "name": "Identity & Purpose",
+      "description": "Who you are in Christ and why your life matters."
+    },
+    {
+      "name": "Spiritual Growth",
+      "description": "Growing closer to Jesus on purpose."
+    },
+    {
+      "name": "Sin & Temptation",
+      "description": "Breaking free from the sin that holds you back."
+    },
+    {
+      "name": "Prayer",
+      "description": "Talking with God and making prayer part of everyday life."
+    },
+    {
+      "name": "God's Word",
+      "description": "Reading, loving, and living by the Bible."
+    },
+    {
+      "name": "Knowing Jesus",
+      "description": "Who Jesus is and what He came to do."
+    },
+    {
+      "name": "Grace & Freedom",
+      "description": "The gospel of grace and the freedom it brings."
+    },
+    {
+      "name": "Work & Everyday Life",
+      "description": "Following Jesus Monday through Saturday."
+    }
+  ],
+  "messages": [
+    {
+      "video": "https://youtu.be/dx5x-3s6tJY",
+      "note": "The Lie That Keeps Christians Stuck // Colossians 2:6-15",
+      "themes": [
+        "Spiritual Growth"
+      ]
+    },
+    {
+      "video": "https://youtu.be/Tn8xJ0mwfns",
+      "note": "Three Lies About Spiritual Growth // Colossians 2:16-23",
+      "themes": [
+        "Spiritual Growth"
+      ]
+    },
+    {
+      "video": "https://youtu.be/oEMgVEWQVaY",
+      "note": "Your Identity Changes Everything // Colossians 3:1-4",
+      "themes": [
+        "Identity & Purpose"
+      ]
+    },
+    {
+      "video": "https://youtu.be/_eiuoAW8CgE",
+      "note": "Why Do I Keep Struggling With the Same Sin? // Colossians 3:5",
+      "themes": [
+        "Sin & Temptation"
+      ]
+    },
+    {
+      "video": "https://youtu.be/3bwBaT7olPQ",
+      "note": "What Are You Really Living For? // Colossians 3:1-2",
+      "themes": [
+        "Identity & Purpose"
+      ]
+    },
+    {
+      "video": "https://youtu.be/wJ4Lg6cgRAk",
+      "note": "The Sin You're Refusing to Kill Is Killing You // Colossians 3:5-10",
+      "themes": [
+        "Sin & Temptation"
+      ]
+    },
+    {
+      "video": "https://youtu.be/6v6QNmLc8Yc",
+      "note": "You Can't Follow Jesus and Stay the Same // Colossians 3:11-14",
+      "themes": [
+        "Spiritual Growth"
+      ]
+    },
+    {
+      "video": "https://youtu.be/H65bZ-XeLNM",
+      "note": "What Is Ruling Your Heart Right Now? // Colossians 3:15-17",
+      "themes": [
+        "Spiritual Growth"
+      ]
+    },
+    {
+      "video": "https://youtu.be/RlX76nPv4ys",
+      "note": "The Real Purpose of Marriage // Colossians 3:18-19",
+      "themes": [
+        "Marriage"
+      ]
+    },
+    {
+      "video": "https://youtu.be/ZB2wcUhmw88",
+      "note": "How to Raise Children Who Follow Jesus // Colossians 3:20-21",
+      "themes": [
+        "Family & Parenting"
+      ]
+    },
+    {
+      "video": "https://youtu.be/dn313QBAaDw",
+      "note": "Who Are You Really Working For? // Colossians 3:22-4:1",
+      "themes": [
+        "Work & Everyday Life"
+      ]
+    },
+    {
+      "video": "https://youtu.be/yDRM9HlzP0c",
+      "note": "What If Prayer Is Simpler Than You Think? // Colossians 4:2-4",
+      "themes": [
+        "Prayer"
+      ]
+    },
+    {
+      "video": "https://youtu.be/mnpFnOjHOOg",
+      "note": "You Matter More Than You Think // Colossians 4:7-18",
+      "themes": [
+        "Identity & Purpose"
+      ]
+    },
+    {
+      "video": "https://youtu.be/H5IWq_EEa6U",
+      "note": "Moving Forward // From Fear",
+      "themes": [
+        "Anxiety & Fear"
+      ]
+    },
+    {
+      "video": "https://youtu.be/JzY0-iVPggU",
+      "note": "Moving Forward // From Doubt",
+      "themes": [
+        "Faith & Trust"
+      ]
+    },
+    {
+      "video": "https://youtu.be/PtBvNod0lSM",
+      "note": "Moving Forward // To your purpose",
+      "themes": [
+        "Identity & Purpose"
+      ]
+    },
+    {
+      "video": "https://youtu.be/z1PGLgEpn-Y",
+      "note": "The Reason You Keep Complaining // Reset Series",
+      "themes": [
+        "Joy, Hope & Gratitude"
+      ]
+    },
+    {
+      "video": "https://youtu.be/Hhg2yH6WNUQ",
+      "note": "What If You're Afraid to Do What God Called You to Do? // Reset Series",
+      "themes": [
+        "Identity & Purpose"
+      ]
+    },
+    {
+      "video": "https://youtu.be/V-pKX8f2YGs",
+      "note": "Three Words That Can Heal Your Family // Family Values",
+      "themes": [
+        "Forgiveness & Relationships"
+      ]
+    },
+    {
+      "video": "https://youtu.be/-OXctpEaWFc",
+      "note": "The Most Misunderstood Command in Marriage // Family Values",
+      "themes": [
+        "Marriage"
+      ]
+    },
+    {
+      "video": "https://youtu.be/df6ZNsP40Ec",
+      "note": "How to Fight Without Hurting Each Other // Family Values",
+      "themes": [
+        "Marriage",
+        "Forgiveness & Relationships"
+      ]
+    },
+    {
+      "video": "https://youtu.be/PoeZim0U4Nk",
+      "note": "Mixed Emotions // Stress",
+      "themes": [
+        "Anxiety & Fear"
+      ]
+    },
+    {
+      "video": "https://youtu.be/hllmH2fQipU",
+      "note": "Mixed Emotions // Worry",
+      "themes": [
+        "Anxiety & Fear"
+      ]
+    },
+    {
+      "video": "https://youtu.be/KHojQfDxbaE",
+      "note": "Mixed Emotions // Anxiety",
+      "themes": [
+        "Anxiety & Fear"
+      ]
+    },
+    {
+      "video": "https://youtu.be/LWKZEarO8GQ",
+      "note": "Mixed Emotions // Anger",
+      "themes": [
+        "Forgiveness & Relationships"
+      ]
+    },
+    {
+      "video": "https://youtu.be/e55J2UWdVEQ",
+      "note": "Mixed Emotions // Grief",
+      "themes": [
+        "Hard Seasons"
+      ]
+    },
+    {
+      "video": "https://youtu.be/TbHjlX0dI1Q",
+      "note": "Mixed Emotions // Fear",
+      "themes": [
+        "Anxiety & Fear"
+      ]
+    },
+    {
+      "video": "https://youtu.be/UwUHOrofUXw",
+      "note": "Mixed Emotions // Gratitude",
+      "themes": [
+        "Joy, Hope & Gratitude"
+      ]
+    },
+    {
+      "video": "https://youtu.be/fgtKueCeYLw",
+      "note": "Mixed Emotions // Hope",
+      "themes": [
+        "Joy, Hope & Gratitude"
+      ]
+    },
+    {
+      "video": "https://youtu.be/i5Vvw7UPQGo",
+      "note": "Mixed Emotions // Joy",
+      "themes": [
+        "Joy, Hope & Gratitude"
+      ]
+    },
+    {
+      "video": "https://youtu.be/Bm6CN72M9YE",
+      "note": "Mixed Emotions // Faith",
+      "themes": [
+        "Faith & Trust"
+      ]
+    },
+    {
+      "video": "https://youtu.be/PU2Vh74Ytrw",
+      "note": "Mixed Emotions // Peace",
+      "themes": [
+        "Anxiety & Fear"
+      ]
+    },
+    {
+      "video": "https://youtu.be/vSbt5CT6exU",
+      "note": "Who Are You When No One Is Watching? | The Life of Joseph",
+      "themes": [
+        "Spiritual Growth"
+      ]
+    },
+    {
+      "video": "https://youtu.be/e87wzv9IfnA",
+      "note": "What Do You Do With the People Who Hurt You? | The Life of Joseph",
+      "themes": [
+        "Forgiveness & Relationships"
+      ]
+    }
+  ]
+}

@@ -13,7 +13,11 @@
     "subtitle": "Seeing the Bigger Picture",
     "image": "assets/joseph.jpg",
     "playlistId": "",
-    "note": "Paste the Joseph playlist ID into playlistId. While it is empty, the app plays the channel's latest uploads."
+    "titleMatch": "The Life of Joseph",
+    "themes": [
+      "Faith & Trust",
+      "Hard Seasons"
+    ]
   },
   "series": [
     {
@@ -24,22 +28,34 @@
     {
       "title": "Moving Forward",
       "image": "assets/series/moving-forward.jpg",
-      "playlistId": "PLtt6klTkJGSXu1Atb8zmoYfR1ZAJcBJXQ"
+      "playlistId": "PLtt6klTkJGSXu1Atb8zmoYfR1ZAJcBJXQ",
+      "themes": [
+        "Hard Seasons"
+      ]
     },
     {
       "title": "Psalm 119",
       "image": "assets/series/psalm-119.jpg",
-      "playlistId": "PLtt6klTkJGSWVBNsaPHUAHciq8GKYuUPB"
+      "playlistId": "PLtt6klTkJGSWVBNsaPHUAHciq8GKYuUPB",
+      "themes": [
+        "God's Word"
+      ]
     },
     {
       "title": "Reset",
       "image": "assets/series/reset.jpg",
-      "playlistId": "PLtt6klTkJGSU1jmdUYPAeKwmubAuLLKmB"
+      "playlistId": "PLtt6klTkJGSU1jmdUYPAeKwmubAuLLKmB",
+      "themes": [
+        "Spiritual Growth"
+      ]
     },
     {
       "title": "Family Values",
       "image": "assets/series/family-values.jpg",
-      "playlistId": "PLtt6klTkJGSV1_NGHhTThLNDOLbaBXbJR"
+      "playlistId": "PLtt6klTkJGSV1_NGHhTThLNDOLbaBXbJR",
+      "themes": [
+        "Family & Parenting"
+      ]
     },
     {
       "title": "Mixed Emotions",
@@ -54,7 +70,10 @@
     {
       "title": "Galatians",
       "image": "assets/series/galatians.jpg",
-      "playlistId": "PLtt6klTkJGSVZV7bmVahtJxdF61eKkXTl"
+      "playlistId": "PLtt6klTkJGSVZV7bmVahtJxdF61eKkXTl",
+      "themes": [
+        "Grace & Freedom"
+      ]
     },
     {
       "title": "Jonah",
@@ -64,12 +83,18 @@
     {
       "title": "Peaks and Valleys",
       "image": "assets/series/peaks-and-valleys.jpg",
-      "playlistId": "PLtt6klTkJGSVAZeIuFQZJ2XsLKawmvkNZ"
+      "playlistId": "PLtt6klTkJGSVAZeIuFQZJ2XsLKawmvkNZ",
+      "themes": [
+        "Hard Seasons"
+      ]
     },
     {
       "title": "The Gospel of John",
       "image": "assets/series/gospel-of-john.jpg",
-      "playlistId": "PLtt6klTkJGSW2yqCjba1Vzqt9ypoPkUrQ"
+      "playlistId": "PLtt6klTkJGSW2yqCjba1Vzqt9ypoPkUrQ",
+      "themes": [
+        "Knowing Jesus"
+      ]
     }
   ]
 }

@@ -2,7 +2,7 @@
    Devotional plans, announcements and sermon series are edited at /admin (Decap CMS).
    Church info (times, groups, staff, giving) lives in content/app.json. */
 
-const state = { app: null, plans: [] };
+const state = { app: null, plans: [], messages: [], themes: {}, sermons: null };
 const $view = document.getElementById("view");
 const $top = document.getElementById("topbar");
 
@@ -190,45 +190,182 @@ views.home = () => {
   ${footer()}`;
 };
 
-views.watch = (sub) => {
-  const { currentSeries, series, youtube } = state.app;
-  if (sub === "current") {
-    const list = currentSeries.playlistId || uploadsList();
-    topbar({ title: currentSeries.title, back: "#/watch" });
-    return `${iframe(yt(`videoseries?list=${list}&rel=0`), currentSeries.title)}
-      <div class="video-cap card" style="border-radius:0"><h3>${esc(currentSeries.title)}</h3><p class="muted">${esc(currentSeries.subtitle || "")}</p></div>
-      ${seriesGrid(series)}`;
+/* ---------- Messages ----------
+   #/watch                Latest / Live, search, browse by theme, series
+   #/watch/live           Live tab
+   #/watch/theme/<slug>   Every message with a theme
+   #/watch/m/<videoId>    One message
+   #/watch/current        Current series
+   #/watch/series-<n>     A past series */
+const slug = s => String(s).toLowerCase().replace(/&/g, "and").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+const thumb = id => `https://i.ytimg.com/vi/${encodeURIComponent(id)}/mqdefault.jpg`;
+const videoIdOf = v => { const m = String(v || "").match(/(?:youtu\.be\/|v=|embed\/|shorts\/|live\/)([\w-]{11})/); return m ? m[1] : /^[\w-]{11}$/.test(String(v || "").trim()) ? String(v).trim() : ""; };
+const shortDate = iso => iso ? new Date(iso + "T12:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "";
+
+/* Joins messages, series and themes together once per load. */
+function sermonIndex() {
+  if (state.sermons) return state.sermons;
+  const { currentSeries, series = [] } = state.app;
+  const themeList = (state.themes.themes || []).filter(t => t && t.name);
+  const canon = new Map(themeList.map(t => [t.name.toLowerCase(), t.name]));
+  const norm = n => canon.get(String(n).trim().toLowerCase()) || String(n).trim();
+
+  const allSeries = [{ ...currentSeries, href: "#/watch/current", current: true },
+    ...series.map((s, i) => ({ ...s, href: `#/watch/series-${i}` }))].filter(s => s.title);
+  const seriesByTitle = new Map(allSeries.map(s => [s.title, s]));
+
+  const extra = new Map();
+  for (const m of state.themes.messages || []) {
+    const id = videoIdOf(m.video);
+    if (id) extra.set(id, [...(extra.get(id) || []), ...(m.themes || [])]);
   }
-  if (sub && sub.startsWith("series-")) {
-    const s = series[+sub.slice(7)];
-    if (!s) return views.watch();
-    topbar({ title: s.title, back: "#/watch" });
-    return `${iframe(yt(`videoseries?list=${s.playlistId}&rel=0`), s.title)}
-      <div class="video-cap card" style="border-radius:0"><h3>${esc(s.title)}</h3><p class="muted">Use the playlist button in the player to pick a message.</p>
-      <p style="margin-top:10px">${ext("https://www.youtube.com/playlist?list=" + s.playlistId, "Open in YouTube →")}</p></div>
-      ${seriesGrid(series)}`;
+
+  const messages = state.messages.map(m => {
+    const s = seriesByTitle.get(m.series);
+    const themes = [...new Set([...(s?.themes || []), ...(extra.get(m.id) || [])].map(norm).filter(Boolean))];
+    return { ...m, seriesObj: s, themes };
+  });
+  for (const s of allSeries) {
+    s.messages = messages.filter(m => m.series === s.title);
+    s.cover = s.image || (s.messages.length ? thumb(s.messages[s.messages.length - 1].id) : "");
+    s.themes = (s.themes || []).map(norm);
   }
+
+  // Themes from the editor first (in its order), then any typed only on a series or message.
+  const names = [...themeList.map(t => t.name)];
+  for (const n of [...allSeries.flatMap(s => s.themes), ...messages.flatMap(m => m.themes)]) if (!names.includes(n)) names.push(n);
+  const themes = names.map(name => {
+    const t = themeList.find(x => x.name === name) || { name };
+    const ms = messages.filter(m => m.themes.includes(name));
+    const ss = allSeries.filter(s => s.themes.includes(name));
+    return { ...t, slug: slug(name), messages: ms, series: ss, count: ms.length || ss.length };
+  }).filter(t => t.count);
+
+  return (state.sermons = { messages, series: allSeries, themes, byId: new Map(messages.map(m => [m.id, m])) });
+}
+
+const msgRow = m => `<a class="msg-row" href="#/watch/m/${esc(m.id)}">
+  <span class="mr-img"><img src="${thumb(m.id)}" alt="" loading="lazy"></span>
+  <span class="mr-txt"><strong>${esc(m.title)}</strong><small>${esc([m.series, shortDate(m.date)].filter(Boolean).join(" · "))}</small></span></a>`;
+const msgList = list => list.length ? `<div class="msg-list">${list.map(msgRow).join("")}</div>` : "";
+const themeChips = (names, cls = "") => names.length ? `<div class="chips ${cls}">${names.map(n => `<a class="chip" href="#/watch/theme/${slug(n)}">${esc(n)}</a>`).join("")}</div>` : "";
+
+views.watch = (sub, sub2) => {
+  const { youtube } = state.app;
+  const idx = sermonIndex();
+
+  if (sub === "theme") return themePage(idx, sub2);
+  if (sub === "m") return messagePage(idx, sub2);
+  if (sub === "current" || (sub && sub.startsWith("series-"))) {
+    const s = sub === "current" ? idx.series.find(x => x.current) : idx.series.find(x => x.href === `#/watch/${sub}`);
+    if (!s) { location.hash = "#/watch"; return ""; }
+    return seriesPage(idx, s);
+  }
+
   const tab = sub === "live" ? "live" : "latest";
   topbar();
+  const current = idx.series.find(s => s.current);
   return `
   <section class="section" style="padding-bottom:14px"><p class="eyebrow">Messages</p><h1 style="font-size:28px;text-transform:uppercase">Watch &amp; Listen</h1></section>
   <div class="seg" role="tablist">
-    <button class="${tab === "latest" ? "on" : ""}" onclick="location.hash='#/watch'">Latest messages</button>
+    <button class="${tab === "latest" ? "on" : ""}" onclick="location.hash='#/watch'">Latest message</button>
     <button class="${tab === "live" ? "on" : ""}" onclick="location.hash='#/watch/live'">Live</button>
   </div>
   <section class="section">
     <div class="card">
       ${tab === "live" ? liveCard(youtube)
         : iframe(yt(`videoseries?list=${uploadsList()}&rel=0`), "Latest messages")
-          + `<div class="video-cap"><h3>Latest from Hope</h3><p class="muted">Pastor Jon Slayden · newest message plays first</p></div>`}
+          + `<div class="video-cap"><h3>Latest from Hope</h3><p class="muted">The newest message plays first</p></div>`}
     </div>
   </section>
-  <section class="section"><div class="section-head"><h2>Current Series</h2></div>
-    <a class="series-feature" href="#/watch/current"><img src="${esc(currentSeries.image)}" alt=""><div class="ov"><div><span>${esc(currentSeries.subtitle || "")}</span><strong>${esc(currentSeries.title)}</strong></div>${playIcon}</div></a>
+
+  <section class="section" style="padding-top:0">
+    <label class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input type="search" id="msgSearch" placeholder="Search messages or topics" oninput="searchMessages(this.value)" autocomplete="off"></label>
+    <div id="msgResults"></div>
   </section>
-  ${seriesGrid(series)}
+
+  <div id="msgBrowse">
+  ${idx.themes.length ? `<section class="section"><div class="section-head"><h2>Browse by Theme</h2></div>
+    <div class="theme-grid">${idx.themes.map(t => `<a href="#/watch/theme/${t.slug}"><strong>${esc(t.name)}</strong><span>${t.messages.length ? `${t.messages.length} message${t.messages.length === 1 ? "" : "s"}` : `${t.series.length} series`}</span></a>`).join("")}</div></section>` : ""}
+
+  ${current ? `<section class="section"><div class="section-head"><h2>Current Series</h2></div>
+    <a class="series-feature" href="#/watch/current"><img src="${esc(current.cover)}" alt=""><div class="ov"><div><span>${esc(current.subtitle || "")}</span><strong>${esc(current.title)}</strong></div>${playIcon}</div></a>
+  </section>` : ""}
+  ${seriesGrid(idx.series.filter(s => !s.current))}
+  </div>
   ${footer()}`;
 };
+
+window.searchMessages = q => {
+  const idx = sermonIndex();
+  const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+  const box = document.getElementById("msgResults");
+  document.getElementById("msgBrowse").hidden = !!words.length;
+  if (!words.length) { box.innerHTML = ""; return; }
+  const hay = m => [m.title, m.ref, m.series, m.speaker, m.summary, ...m.themes].join(" ").toLowerCase();
+  const phrase = words.join(" ");
+  const rank = m => (`${m.title} ${m.ref}`.toLowerCase().includes(phrase) ? 0 : hay(m).includes(phrase) ? 1 : 2);
+  const found = idx.messages.filter(m => words.every(w => hay(m).includes(w))).sort((a, b) => rank(a) - rank(b));
+  const themes = idx.themes.filter(t => words.every(w => t.name.toLowerCase().includes(w)));
+  box.innerHTML = (themes.length ? themeChips(themes.map(t => t.name), "results") : "")
+    + (found.length ? `<p class="muted" style="margin:14px 2px 8px;font-size:13px">${found.length} message${found.length === 1 ? "" : "s"}</p>${msgList(found.slice(0, 60))}`
+      : `<div class="empty" style="margin-top:14px"><h3>No messages found</h3><p class="muted">Try another word, like "anxiety", "marriage" or "John".</p></div>`);
+};
+
+function themePage(idx, s) {
+  const t = idx.themes.find(x => x.slug === s);
+  if (!t) { location.hash = "#/watch"; return ""; }
+  topbar({ title: "Theme", back: "#/watch" });
+  // Messages from series that carry the theme but whose videos aren't listed still show as series.
+  const loneSeries = t.series.filter(x => !x.messages.length);
+  return `<section class="section" style="padding-bottom:8px"><p class="eyebrow">Theme</p><h1 style="font-size:28px">${esc(t.name)}</h1>
+      ${t.description ? `<p class="muted" style="margin-top:6px">${esc(t.description)}</p>` : ""}</section>
+    ${t.series.length ? `<section class="section" style="padding-top:8px"><div class="section-head"><h2>Series</h2></div>
+      <div class="series-row">${t.series.map(x => `<a href="${x.href}"><img src="${esc(x.cover)}" alt="" loading="lazy"><span>${esc(x.title)}</span></a>`).join("")}</div></section>` : ""}
+    ${t.messages.length ? `<section class="section"><div class="section-head"><h2>${t.messages.length} Message${t.messages.length === 1 ? "" : "s"}</h2></div>${msgList(t.messages)}</section>` : ""}
+    ${!t.messages.length && loneSeries.length ? `<p class="muted" style="padding:0 18px">Open a series above to watch its messages.</p>` : ""}
+    ${footer()}`;
+}
+
+function messagePage(idx, id) {
+  const m = idx.byId.get(id);
+  if (!m) {
+    // Not in the list (older than the feed): still play it.
+    topbar({ title: "Message", back: "#/watch" });
+    return `${iframe(yt(`${encodeURIComponent(id)}?rel=0`), "Message")}${footer()}`;
+  }
+  const s = m.seriesObj;
+  const more = (s?.messages || []).filter(x => x.id !== m.id);
+  topbar({ title: s?.title || "Message", back: s?.href || "#/watch" });
+  return `${iframe(yt(`${encodeURIComponent(m.id)}?rel=0`), m.title)}
+    <article class="msg-detail">
+      <p class="eyebrow">${esc([s?.title, shortDate(m.date)].filter(Boolean).join(" · "))}</p>
+      <h1>${esc(m.title)}</h1>
+      ${m.speaker || m.ref ? `<p class="muted msg-meta">${[m.speaker && esc(m.speaker), m.ref && scriptureLinks(m.ref)].filter(Boolean).join(" · ")}</p>` : ""}
+      ${m.summary ? `<p class="msg-sum">${esc(m.summary)}</p>` : ""}
+      ${themeChips(m.themes)}
+      <p style="margin-top:14px;font-size:14px;font-weight:600">${ext("https://www.youtube.com/watch?v=" + encodeURIComponent(m.id), "Watch on YouTube →")}</p>
+    </article>
+    ${more.length ? `<section class="section"><div class="section-head"><h2>More from ${esc(s.title)}</h2>${s.href ? `<a href="${s.href}">Series</a>` : ""}</div>${msgList(more)}</section>` : ""}
+    ${footer()}`;
+}
+
+function seriesPage(idx, s) {
+  topbar({ title: s.title, back: "#/watch" });
+  const list = s.playlistId || uploadsList();
+  return `${iframe(yt(`videoseries?list=${encodeURIComponent(list)}&rel=0`), s.title)}
+    <article class="msg-detail">
+      ${s.current ? `<p class="eyebrow">Current series</p>` : ""}
+      <h1>${esc(s.title)}</h1>
+      ${s.subtitle ? `<p class="muted">${esc(s.subtitle)}</p>` : ""}
+      ${themeChips(s.themes)}
+      ${s.playlistId ? `<p style="margin-top:14px;font-size:14px;font-weight:600">${ext("https://www.youtube.com/playlist?list=" + encodeURIComponent(s.playlistId), "Open in YouTube →")}</p>` : ""}
+    </article>
+    ${s.messages.length ? `<section class="section"><div class="section-head"><h2>${s.messages.length} Message${s.messages.length === 1 ? "" : "s"}</h2></div>${msgList(s.messages)}</section>` : ""}
+    ${seriesGrid(idx.series.filter(x => x !== s && !x.current))}
+    ${footer()}`;
+}
 
 /* Live stream: Sundays 10:00 AM Central. YouTube's live embed shows "unavailable"
    when we're not streaming, so outside the window we show a countdown instead. */
@@ -262,8 +399,9 @@ function liveCard(youtube) {
 }
 
 function seriesGrid(series) {
+  if (!series.length) return "";
   return `<section class="section"><div class="section-head"><h2>Past Series</h2></div>
-    <div class="series-grid">${series.map((s, i) => `<a href="#/watch/series-${i}"><img src="${esc(s.image)}" alt="" loading="lazy">${esc(s.title)}</a>`).join("")}</div></section>`;
+    <div class="series-grid">${series.map(s => `<a href="${s.href}"><img src="${esc(s.cover || s.image || "")}" alt="" loading="lazy">${esc(s.title)}</a>`).join("")}</div></section>`;
 }
 
 /* ---------- Devotional plans ----------
@@ -533,7 +671,10 @@ function route() {
 async function boot() {
   try {
     const get = f => fetch("content/" + f, { cache: "no-cache" }).then(r => r.json());
-    const [app, updates, plans] = await Promise.all([get("app.json"), get("updates.json"), get("plans.json").catch(() => [])]);
+    const [app, updates, plans, messages, themes] = await Promise.all([get("app.json"), get("updates.json"), get("plans.json").catch(() => []),
+      get("messages.json").catch(() => []), get("themes.json").catch(() => ({}))]);
+    state.messages = Array.isArray(messages) ? messages : [];
+    state.themes = themes && typeof themes === "object" ? themes : {};
     state.app = { ...app, ...updates }; state.plans = Array.isArray(plans) ? plans : [];
     state.app.announcements = state.app.announcements || [];
     state.app.series = state.app.series || [];

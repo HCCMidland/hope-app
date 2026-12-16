@@ -81,6 +81,8 @@ collections:
               - { label: "Subtitle", name: subtitle, widget: string, required: false }
               - { label: "Image", name: image, widget: image }
               - { label: "YouTube playlist ID", name: playlistId, widget: string, required: false, hint: "The part after list= in the playlist link. Leave empty to play the newest uploads." }
+              - { label: "Title words (no playlist yet)", name: titleMatch, widget: string, required: false, hint: "While there's no playlist, the app lists your newest uploads whose YouTube title contains these words, e.g. The Life of Joseph." }
+              - { label: "Themes", name: themes, widget: relation, collection: themes, file: themes, search_fields: ["themes.*.name"], value_field: "themes.*.name", display_fields: ["themes.*.name"], multiple: true, required: false, hint: "Every message in this series is listed under these themes." }
           - label: "Past series"
             name: series
             widget: list
@@ -88,5 +90,33 @@ collections:
             hint: "Newest first. Move the current series here when a new one starts."
             fields:
               - { label: "Title", name: title, widget: string }
-              - { label: "Image", name: image, widget: image }
+              - { label: "Image", name: image, widget: image, required: false, hint: "Leave empty to use the first message's YouTube thumbnail." }
               - { label: "YouTube playlist ID", name: playlistId, widget: string }
+              - { label: "Themes", name: themes, widget: relation, collection: themes, file: themes, search_fields: ["themes.*.name"], value_field: "themes.*.name", display_fields: ["themes.*.name"], multiple: true, required: false, hint: "Every message in this series is listed under these themes." }
+
+  - name: themes
+    label: "Sermon Themes"
+    files:
+      - name: themes
+        label: "Sermon Themes"
+        file: content/themes.json
+        format: json
+        description: "Themes people can browse on the Messages page. Give a whole series a theme on Announcements & Sermon Series, or give single messages themes here."
+        fields:
+          - label: "Themes"
+            name: themes
+            widget: list
+            summary: "{{fields.name}}"
+            hint: "The order here is the order on the Messages page."
+            fields:
+              - { label: "Name", name: name, widget: string }
+              - { label: "Short description", name: description, widget: string, required: false }
+          - label: "Message themes"
+            name: messages
+            widget: list
+            summary: "{{fields.note}}"
+            hint: "Themes for single messages, on top of their series' themes."
+            fields:
+              - { label: "YouTube link", name: video, widget: string, hint: "The message's YouTube link, e.g. https://youtu.be/abc123" }
+              - { label: "Message title (for your reference)", name: note, widget: string, required: false }
+              - { label: "Themes", name: themes, widget: relation, collection: themes, file: themes, search_fields: ["themes.*.name"], value_field: "themes.*.name", display_fields: ["themes.*.name"], multiple: true, required: false }

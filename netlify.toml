@@ -2,6 +2,9 @@
   publish = "."
   command = "node scripts/build.js"
 
+[build.environment]
+  NODE_VERSION = "20"
+
 [[headers]]
   for = "/admin/*"
   [headers.values]
@@ -11,3 +14,10 @@
   for = "/content/*"
   [headers.values]
     Cache-Control = "no-cache"
+
+# The iPhone app's source lives in /ios; don't serve it on the website.
+[[redirects]]
+  from = "/ios/*"
+  to = "/404"
+  status = 404
+  force = true
