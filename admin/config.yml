@@ -18,28 +18,41 @@ media_folder: assets/uploads
 public_folder: /assets/uploads
 
 collections:
-  - name: devotionals
-    label: Devotionals
-    label_singular: Devotional
-    description: "Devotionals with a future date stay hidden in the app until that day."
-    folder: content/devotionals
+  - name: plans
+    label: "Devotional Plans"
+    label_singular: "Devotional Plan"
+    description: "Multi-day plans people can start any time and work through at their own pace. Their progress is saved on their phone."
+    folder: content/plans
     create: true
     extension: json
     format: json
-    slug: "{{fields.date}}-{{slug}}"
+    slug: "{{slug}}"
     identifier_field: title
-    summary: "{{date}} · {{title}}"
-    sortable_fields: ["date", "title"]
+    summary: "{{title}}"
     fields:
-      - { label: "Publish date", name: date, widget: datetime, format: "YYYY-MM-DD", date_format: "YYYY-MM-DD", time_format: false, picker_utc: true }
-      - { label: "Title", name: title, widget: string }
+      - { label: "Title", name: title, widget: string, hint: "e.g. The Story of Joseph" }
+      - { label: "Subtitle", name: subtitle, widget: string, required: false, hint: "e.g. 5 days of trusting God's bigger picture" }
+      - { label: "Cover image", name: image, widget: image, required: false, hint: "A wide (16:9) image looks best." }
+      - { label: "Description", name: description, widget: text, hint: "What this plan is about and who it's for." }
       - { label: "Author", name: author, widget: string, default: "Hope Community Church" }
-      - { label: "Series", name: series, widget: string, required: false, hint: "Optional, e.g. The Story of Joseph" }
-      - { label: "Scripture reference", name: scriptureRef, widget: string, hint: "e.g. Genesis 50:20" }
-      - { label: "Scripture text", name: scripture, widget: text, required: false }
-      - { label: "Devotional", name: body, widget: text, hint: "Leave a blank line between paragraphs." }
-      - { label: "Reflect (a question)", name: reflection, widget: text, required: false }
-      - { label: "Pray", name: prayer, widget: text, required: false }
+      - { label: "Show this plan", name: published, widget: boolean, default: true, hint: "Turn off to hide the plan while you're still writing it." }
+      - { label: "Order", name: order, widget: number, default: 10, value_type: int, hint: "Lower numbers show first." }
+      - label: "Days"
+        name: days
+        widget: list
+        label_singular: "Day"
+        summary: "{{fields.title}}"
+        fields:
+          - { label: "Day title", name: title, widget: string, hint: "e.g. Reset Your Perspective" }
+          - { label: "Day subtitle", name: subtitle, widget: string, required: false, hint: "e.g. Remember What God Has Done" }
+          - { label: "Scripture reading", name: scriptureRef, widget: string, required: false, hint: "One or more passages, separated by semicolons. e.g. Psalm 103:2; Philippians 2:14" }
+          - { label: "Key verse text", name: scripture, widget: text, required: false, hint: "Optional. A verse to show in full at the top." }
+          - { label: "Today's Truth", name: truth, widget: string, required: false, hint: "One sentence that sums up the day." }
+          - { label: "Devotional", name: body, widget: text, hint: "Leave a blank line between paragraphs." }
+          - { label: "Reflect and Respond", name: reflection, widget: text, required: false, hint: "Questions. Start lines with 1. 2. 3. for a numbered list." }
+          - { label: "Today's Action", name: action, widget: text, required: false, hint: "Start lines with * for a bulleted list." }
+          - { label: "Prayer", name: prayer, widget: text, required: false }
+      - { label: "Closing", name: closing, widget: text, required: false, hint: "Optional. Shown after the last day and when someone finishes the plan." }
 
   - name: updates
     label: "Announcements & Sermons"

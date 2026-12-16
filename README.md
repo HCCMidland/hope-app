@@ -8,7 +8,7 @@ An installable web app (PWA) styled to match hccmidland.com. People add it to th
 
 | What | How |
 |---|---|
-| **Devotionals** | Go to `your-site/admin`, sign in with GitHub, click **New Devotional**, write, click **Publish**. Live in about a minute. Future dates stay hidden until that day. |
+| **Devotional plans** | Go to `your-site/admin`, sign in with GitHub, open **Devotional Plans**, click **+ Devotional Plan**, add a title, cover and days, click **Publish**. Live in about a minute. Turn off **Show this plan** to hide one while you write it. |
 | **Announcements, current series, past series** | `your-site/admin` → **Announcements & Sermons** → edit → **Publish**. |
 | **Service times, groups, next steps, staff, giving info** | On github.com, open `content/app.json`, click the pencil, edit the text, click **Commit changes**. |
 | **New sermons** | Nothing to do. The app shows the newest YouTube uploads automatically. |
@@ -44,13 +44,13 @@ To let another staff member edit: they create a free GitHub account, then on Git
 Keep the client secret private. Only paste it into Netlify.
 
 ## Files
-- `content/devotionals/` — one file per devotional (written by the editor)
+- `content/plans/` — one file per devotional plan (written by the editor)
 - `content/updates.json` — announcements and sermon series (written by the editor)
 - `content/app.json` — church info, groups, staff, giving
-- `scripts/build.js` — Netlify runs this to combine the devotionals for the app
+- `scripts/build.js` — Netlify runs this to combine the plans into `content/plans.json` for the app
 - `admin/` — the editor
 
-The three starter devotionals are samples. Delete or rewrite them in the editor.
+People's progress (days completed, finished plans) is saved on their own phone; there are no accounts.
 
 ## App Store / Google Play (later)
 The same app can be wrapped as a native app with PWABuilder (pwabuilder.com). That needs an Apple Developer account ($99/yr) and a Google Play account ($25 one-time).

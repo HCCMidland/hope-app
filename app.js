@@ -1,14 +1,39 @@
 /* Hope Community Church app
-   Devotionals, announcements and sermon series are edited at /admin (Decap CMS).
+   Devotional plans, announcements and sermon series are edited at /admin (Decap CMS).
    Church info (times, groups, staff, giving) lives in content/app.json. */
 
-const state = { app: null, devos: [] };
+const state = { app: null, plans: [] };
 const $view = document.getElementById("view");
 const $top = document.getElementById("topbar");
 
 /* ---------- helpers ---------- */
 const esc = (s = "") => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const paras = (s = "") => s.split(/\n\s*\n/).map(p => `<p>${esc(p.trim()).replace(/\n/g, "<br>")}</p>`).join("");
+/* Paragraphs plus lists: lines starting "1." become a numbered list, lines starting "*" or "-" a bulleted one. */
+function rich(s = "") {
+  const out = [];
+  for (const block of String(s).split(/\n\s*\n/)) {
+    let text = [], list = null;
+    const flushText = () => { if (text.length) out.push(`<p>${text.map(esc).join("<br>")}</p>`); text = []; };
+    const flushList = () => { if (list) out.push(`<${list.tag}>${list.items.map(i => `<li>${esc(i)}</li>`).join("")}</${list.tag}>`); list = null; };
+    for (const raw of block.split("\n")) {
+      const line = raw.trim();
+      if (!line) continue;
+      const m = line.match(/^(\d+[.)]|[*•\-])\s+(.*)$/);
+      if (m) {
+        const tag = /\d/.test(m[1]) ? "ol" : "ul";
+        flushText();
+        if (!list || list.tag !== tag) { flushList(); list = { tag, items: [] }; }
+        list.items.push(m[2]);
+      } else { flushList(); text.push(line); }
+    }
+    flushText(); flushList();
+  }
+  return out.join("");
+}
+/* "Psalm 103:2; Philippians 2:14" -> links that open each passage */
+const scriptureLinks = (refs = "") => String(refs).split(";").map(r => r.trim()).filter(Boolean)
+  .map(r => `<a href="https://www.biblegateway.com/passage/?search=${encodeURIComponent(r)}" target="_blank" rel="noopener">${esc(r)}</a>`).join(" · ");
 const todayISO = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
 const fmtDate = (iso, opts = { weekday: "long", month: "long", day: "numeric" }) => new Date(iso + "T12:00:00").toLocaleDateString("en-US", opts);
 const ext = (url, label, cls = "") => `<a href="${esc(url)}" target="_blank" rel="noopener" class="${cls}">${label}</a>`;
@@ -18,18 +43,70 @@ const yt = path => `https://www.youtube-nocookie.com/embed/${path}`;
 const uploadsList = () => "UU" + state.app.youtube.channelId.slice(2);
 const iframe = (src, title) => `<div class="video"><iframe src="${src}" title="${esc(title)}" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe></div>`;
 
-const readSet = () => new Set(JSON.parse(localStorage.getItem("hcc-read") || "[]"));
-const markRead = id => { const s = readSet(); s.add(id); localStorage.setItem("hcc-read", JSON.stringify([...s])); };
+/* ---------- Devotional plan progress, saved on this device ----------
+   { planId: { started: "YYYY-MM-DD", done: { "1": "YYYY-MM-DD", ... }, finished: "YYYY-MM-DD" } }
+   Days are numbered from 1. */
+const PROG_KEY = "hcc-plan-progress";
+const allProgress = () => { try { return JSON.parse(localStorage.getItem(PROG_KEY) || "{}"); } catch { return {}; } };
+const saveProgress = all => localStorage.setItem(PROG_KEY, JSON.stringify(all));
+const planById = id => state.plans.find(p => p.id === id);
+
+function planStatus(plan) {
+  const pr = allProgress()[plan.id];
+  const total = plan.days.length;
+  const done = pr ? pr.done || {} : {};
+  const doneCount = plan.days.filter((_, i) => done[i + 1]).length;
+  const firstOpen = plan.days.findIndex((_, i) => !done[i + 1]) + 1;
+  const lastActive = pr ? [pr.started, ...Object.values(done)].sort().pop() : "";
+  return {
+    started: !!pr, finished: !!(pr && pr.finished), finishedOn: pr && pr.finished,
+    total, doneCount, done, lastActive,
+    nextDay: firstOpen || total,
+    pct: Math.round((doneCount / total) * 100),
+  };
+}
+function startPlan(id) {
+  const all = allProgress();
+  all[id] = { started: todayISO(), done: {} };
+  saveProgress(all);
+}
+function leavePlan(id) {
+  const all = allProgress();
+  delete all[id];
+  saveProgress(all);
+}
+/* Marks a day done or not done; returns true when that finishes the plan. */
+function setDayDone(id, n, on) {
+  const plan = planById(id);
+  const all = allProgress();
+  const pr = all[id] || (all[id] = { started: todayISO(), done: {} });
+  pr.done = pr.done || {};
+  if (on) pr.done[n] = todayISO(); else delete pr.done[n];
+  const allDone = plan.days.every((_, i) => pr.done[i + 1]);
+  const justFinished = allDone && !pr.finished;
+  if (allDone) pr.finished = pr.finished || todayISO(); else delete pr.finished;
+  saveProgress(all);
+  return justFinished;
+}
+/* Consecutive days (ending today or yesterday) with at least one day of a plan completed */
+function streak() {
+  const days = new Set();
+  Object.values(allProgress()).forEach(pr => Object.values(pr.done || {}).forEach(d => days.add(d)));
+  const d = new Date(todayISO() + "T12:00:00");
+  if (!days.has(todayISO())) d.setDate(d.getDate() - 1);
+  let n = 0;
+  while (days.has(d.toISOString().slice(0, 10))) { n++; d.setDate(d.getDate() - 1); }
+  return n;
+}
+const checkIcon = `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>`;
+const planCover = (plan, cls = "") => plan.image
+  ? `<img class="${cls}" src="${esc(plan.image)}" alt="" loading="lazy">`
+  : `<div class="${cls} cover-fallback"><span>${esc(plan.title)}</span></div>`;
 
 function toast(msg) {
   const t = document.getElementById("toast");
   t.textContent = msg; t.classList.add("show");
-  clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove("show"), 2200);
-}
-
-function publishedDevos() {
-  const today = todayISO();
-  return state.devos.filter(d => d.date <= today).sort((a, b) => b.date.localeCompare(a.date));
+  clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove("show"), 2600);
 }
 
 function topbar({ title, back } = {}) {
@@ -50,7 +127,11 @@ views.home = () => {
   const { church, announcements, currentSeries } = state.app;
   const today = todayISO();
   const active = announcements.filter(a => !a.showUntil || a.showUntil >= today);
-  const devo = publishedDevos()[0];
+  // Devotional card: continue the most recent plan in progress, or feature a plan to start
+  const inProgress = state.plans.map(p => ({ plan: p, st: planStatus(p) }))
+    .filter(x => x.st.started && !x.st.finished)
+    .sort((a, b) => b.st.lastActive.localeCompare(a.st.lastActive))[0];
+  const featured = state.plans.find(p => !planStatus(p).started) || null;
   topbar();
   return `
   <section class="hero" style="background-image:url('assets/hero.jpg');background-position:center 20%">
@@ -75,10 +156,21 @@ views.home = () => {
     ${active.map(a => `<div class="card card-pad announce"><h3>${esc(a.title)}</h3><p>${esc(a.text)}</p>${a.link ? ext(a.link, esc(a.linkLabel || "Learn more") + " →") : ""}</div>`).join("")}
   </div></section>` : ""}
 
-  ${devo ? `<section class="section"><div class="section-head"><h2>Today's Devotional</h2><a href="#/devotionals">All</a></div>
-    <a class="card dev-card" href="#/devotionals/${esc(devo.id)}">
-      <div class="head"><p class="eyebrow">${fmtDate(devo.date)}</p><h3>${esc(devo.title)}</h3><div class="ref">${esc(devo.scriptureRef)}</div></div>
-      <div class="body"><p>${esc(devo.body.split(/\n\s*\n/)[0]).slice(0, 180)}…</p><span class="more">Read devotional →</span></div>
+  ${inProgress ? `<section class="section"><div class="section-head"><h2>Continue Your Plan</h2><a href="#/devotionals">My plans</a></div>
+    <a class="plan-card" href="#/plans/${esc(inProgress.plan.id)}/${inProgress.st.nextDay}">
+      ${planCover(inProgress.plan, "pc-img")}
+      <div class="pc-body">
+        <span class="when">Day ${inProgress.st.nextDay} of ${inProgress.st.total}</span>
+        <strong>${esc(inProgress.plan.title)}</strong>
+        <small>${esc(inProgress.plan.days[inProgress.st.nextDay - 1].title)}</small>
+        <div class="bar light"><span style="width:${inProgress.st.pct}%"></span></div>
+        <span class="go">Continue →</span>
+      </div>
+    </a></section>`
+  : featured ? `<section class="section"><div class="section-head"><h2>Start a Devotional Plan</h2><a href="#/devotionals/find">All plans</a></div>
+    <a class="series-feature" href="#/plans/${esc(featured.id)}">
+      ${planCover(featured)}
+      <div class="ov"><div><span>${featured.days.length}-day plan</span><strong>${esc(featured.title)}</strong></div><span class="play"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="margin:0"><path d="m9 5 7 7-7 7"/></svg></span></div>
     </a></section>` : ""}
 
   <section class="section"><div class="section-head"><h2>Current Series</h2><a href="#/watch">All messages</a></div>
@@ -174,60 +266,177 @@ function seriesGrid(series) {
     <div class="series-grid">${series.map((s, i) => `<a href="#/watch/series-${i}"><img src="${esc(s.image)}" alt="" loading="lazy">${esc(s.title)}</a>`).join("")}</div></section>`;
 }
 
-views.devotionals = (id) => {
-  const list = publishedDevos();
-  if (id) {
-    const d = state.devos.find(x => x.id === id);
-    if (!d) return views.devotionals();
-    markRead(d.id);
-    topbar({ title: "Devotional", back: "#/devotionals" });
-    const i = list.findIndex(x => x.id === d.id);
-    const newer = list[i - 1], older = list[i + 1];
-    return `<article class="reader">
-      <div class="date">${fmtDate(d.date)}${d.series ? " · " + esc(d.series) : ""}</div>
-      <h1>${esc(d.title)}</h1>
-      <div class="by">${esc(d.author || "")} ${d.sample ? '<span class="tag sample">Sample</span>' : ""}</div>
-      ${d.scripture ? `<blockquote class="verse"><p>“${esc(d.scripture)}”</p><cite>${esc(d.scriptureRef)}</cite></blockquote>` : ""}
-      <div class="body">${paras(d.body)}</div>
-      ${d.reflection ? `<div class="box"><h3>Reflect</h3><p>${esc(d.reflection)}</p></div>` : ""}
-      ${d.prayer ? `<div class="box"><h3>Pray</h3><p>${esc(d.prayer)}</p></div>` : ""}
-      <div class="btn-row" style="margin:24px 0 6px">
-        <button class="btn btn-outline" onclick="shareDevo('${esc(d.id)}')">Share</button>
-      </div>
-      <div style="display:flex;justify-content:space-between;gap:10px;margin-top:18px;font-weight:600;font-size:14px">
-        <span>${older ? `<a href="#/devotionals/${esc(older.id)}">← ${esc(older.title)}</a>` : ""}</span>
-        <span style="text-align:right">${newer ? `<a href="#/devotionals/${esc(newer.id)}">${esc(newer.title)} →</a>` : ""}</span>
-      </div>
-    </article>${footer()}`;
-  }
+/* ---------- Devotional plans ----------
+   #/devotionals            My Plans (or Find Plans if none started)
+   #/devotionals/find       Find Plans
+   #/devotionals/completed  Completed
+   #/plans/<id>             Plan overview
+   #/plans/<id>/<day>       One day of a plan */
+views.devotionals = (tab) => {
   topbar();
-  const read = readSet();
+  const statuses = state.plans.map(p => ({ plan: p, st: planStatus(p) }));
+  const active = statuses.filter(x => x.st.started && !x.st.finished).sort((a, b) => b.st.lastActive.localeCompare(a.st.lastActive));
+  const finished = statuses.filter(x => x.st.finished).sort((a, b) => b.st.finishedOn.localeCompare(a.st.finishedOn));
+  if (!["mine", "find", "completed"].includes(tab)) tab = active.length ? "mine" : "find";
+  const daysRead = statuses.reduce((n, x) => n + x.st.doneCount, 0);
+  const s = streak();
+
+  let body = "";
+  if (tab === "mine") {
+    body = active.length ? `<div class="stack">${active.map(({ plan, st }) => `
+      <a class="plan-card" href="#/plans/${esc(plan.id)}/${st.nextDay}">
+        ${planCover(plan, "pc-img")}
+        <div class="pc-body">
+          <span class="when">Day ${st.nextDay} of ${st.total}</span>
+          <strong>${esc(plan.title)}</strong>
+          <div class="bar light"><span style="width:${st.pct}%"></span></div>
+          <span class="go">Continue →</span>
+        </div>
+      </a>`).join("")}</div>`
+      : `<div class="card card-pad empty"><h3>You haven't started a plan yet</h3>
+          <p class="muted">Pick a plan and spend a few minutes a day in God's Word.</p>
+          <a class="btn btn-red" href="#/devotionals/find">Find a plan</a></div>`;
+  } else if (tab === "find") {
+    body = state.plans.length ? `
+      <label class="search" style="margin:0 0 14px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#7b8588" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+        <input type="search" placeholder="Search plans" oninput="filterPlans(this.value)"></label>
+      <div class="find-grid" id="planGrid">${statuses.map(({ plan, st }) => `
+        <a class="find-card" href="#/plans/${esc(plan.id)}" data-q="${esc((plan.title + " " + (plan.subtitle || "") + " " + (plan.description || "") + " " + plan.days.map(d => [d.title, d.subtitle, d.scriptureRef, d.truth].filter(Boolean).join(" ")).join(" ")).toLowerCase())}">
+          <div class="fc-img">${planCover(plan)}${st.finished ? `<span class="badge done">✓ Completed</span>` : st.started ? `<span class="badge">In progress</span>` : ""}</div>
+          <strong>${esc(plan.title)}</strong>
+          <small>${st.total} day${st.total === 1 ? "" : "s"}${plan.subtitle ? " · " + esc(plan.subtitle) : ""}</small>
+        </a>`).join("")}</div>
+      <div class="card card-pad" id="planNone" style="display:none"><p class="muted" style="margin:0">No plans match your search.</p></div>`
+      : `<div class="card card-pad empty"><h3>New plans are coming soon</h3><p class="muted" style="margin:0">Check back soon for devotional plans from the Hope team.</p></div>`;
+  } else {
+    body = finished.length ? `<div class="list">${finished.map(({ plan, st }) => `
+      <a href="#/plans/${esc(plan.id)}">
+        <span class="check on">${checkIcon}</span>
+        <span class="txt"><span class="when">Finished ${fmtDate(st.finishedOn, { month: "short", day: "numeric", year: "numeric" })}</span><strong>${esc(plan.title)}</strong><small>${st.total} day${st.total === 1 ? "" : "s"}</small></span>${chev}
+      </a>`).join("")}</div>`
+      : `<div class="card card-pad empty"><h3>No finished plans yet</h3><p class="muted" style="margin:0">Plans you finish will show up here.</p></div>`;
+  }
+
   return `
-  <section class="section" style="padding-bottom:14px"><p class="eyebrow">Daily</p><h1 style="font-size:28px;text-transform:uppercase">Devotionals</h1>
-    <p class="muted" style="margin:6px 0 0;font-size:14px">A few minutes in God's Word, written by the Hope team.</p></section>
-  <label class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#7b8588" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
-    <input id="devoSearch" type="search" placeholder="Search devotionals or scripture" oninput="filterDevos(this.value)"></label>
-  <section class="section" style="padding-top:0">
-    ${list.length ? `<div class="list" id="devoList">${list.map(d => `
-      <a href="#/devotionals/${esc(d.id)}" data-q="${esc((d.title + " " + d.scriptureRef + " " + (d.series || "") + " " + d.body).toLowerCase())}">
-        <span class="dot ${read.has(d.id) ? "read" : ""}" title="${read.has(d.id) ? "Read" : "Unread"}"></span>
-        <span class="txt"><span class="when">${fmtDate(d.date, { month: "short", day: "numeric" })}${d.series ? " · " + esc(d.series) : ""}</span><strong>${esc(d.title)}</strong><small>${esc(d.scriptureRef)}</small></span>${chev}
-      </a>`).join("")}</div>` : `<div class="card card-pad"><p class="muted" style="margin:0">New devotionals are coming soon.</p></div>`}
-  </section>
+  <section class="section" style="padding-bottom:14px"><p class="eyebrow">Devotionals</p><h1 style="font-size:28px;text-transform:uppercase">Devotional Plans</h1>
+    <p class="muted" style="margin:6px 0 0;font-size:14px">A few minutes in God's Word each day, from the Hope team.</p></section>
+  ${daysRead ? `<section class="section" style="padding-top:0;padding-bottom:14px">
+    <div class="progress-card"><div class="pc-top">
+      <div><strong>${daysRead}</strong> day${daysRead === 1 ? "" : "s"} read · <strong>${finished.length}</strong> plan${finished.length === 1 ? "" : "s"} finished</div>
+      ${s ? `<span class="streak">${s}-day streak</span>` : ""}</div>
+      <small>Your progress is saved on this device.</small></div></section>` : ""}
+  <div class="seg" role="tablist" style="margin-bottom:16px">
+    <button class="${tab === "mine" ? "on" : ""}" onclick="location.hash='#/devotionals/mine'">My Plans${active.length ? ` (${active.length})` : ""}</button>
+    <button class="${tab === "find" ? "on" : ""}" onclick="location.hash='#/devotionals/find'">Find Plans</button>
+    <button class="${tab === "completed" ? "on" : ""}" onclick="location.hash='#/devotionals/completed'">Completed${finished.length ? ` (${finished.length})` : ""}</button>
+  </div>
+  <section class="section" style="padding-top:0">${body}</section>
   ${footer()}`;
 };
 
-window.filterDevos = q => {
+window.filterPlans = q => {
   q = q.trim().toLowerCase();
-  document.querySelectorAll("#devoList a").forEach(a => { a.style.display = !q || a.dataset.q.includes(q) ? "" : "none"; });
+  let shown = 0;
+  document.querySelectorAll("#planGrid .find-card").forEach(a => { const ok = !q || a.dataset.q.includes(q); a.style.display = ok ? "" : "none"; if (ok) shown++; });
+  document.getElementById("planNone").style.display = shown ? "none" : "";
 };
 
-window.shareDevo = async id => {
-  const d = state.devos.find(x => x.id === id);
-  const url = location.href.split("#")[0] + "#/devotionals/" + id;
-  const text = `${d.title} — ${d.scriptureRef}`;
+views.plans = (id, dayStr) => {
+  const plan = planById(id);
+  if (!plan) { location.hash = "#/devotionals/find"; return ""; }
+  const st = planStatus(plan);
+  const n = parseInt(dayStr, 10);
+  if (n >= 1 && n <= plan.days.length) return planDay(plan, n, st);
+
+  topbar({ title: "Devotional Plan", back: "#/devotionals" });
+  const action = st.finished
+    ? `<div class="done-banner"><span class="check on">${checkIcon}</span><div><strong>Plan completed</strong><small>Finished ${fmtDate(st.finishedOn, { month: "long", day: "numeric", year: "numeric" })}</small></div></div>
+       ${plan.closing ? `<div class="closing" style="margin-top:14px">${rich(plan.closing)}</div>` : ""}
+       <button class="btn btn-outline btn-block" style="margin-top:12px" onclick="restartPlan('${esc(plan.id)}')">Start over</button>`
+    : st.started
+      ? `<div class="bar"><span style="width:${st.pct}%"></span></div><p class="muted" style="margin:6px 0 14px;font-size:13px">${st.doneCount} of ${st.total} days completed</p>
+         <a class="btn btn-red btn-block" href="#/plans/${esc(plan.id)}/${st.nextDay}">Continue · Day ${st.nextDay}</a>`
+      : `<button class="btn btn-red btn-block" onclick="beginPlan('${esc(plan.id)}')">Start plan</button>`;
+  return `
+  <div class="plan-hero">${planCover(plan)}</div>
+  <section class="section" style="padding-top:20px">
+    <p class="eyebrow">${st.total} day${st.total === 1 ? "" : "s"}${plan.author ? " · " + esc(plan.author) : ""}</p>
+    <h1 style="font-size:28px;line-height:1.15">${esc(plan.title)}</h1>
+    ${plan.subtitle ? `<p class="muted" style="margin:6px 0 0">${esc(plan.subtitle)}</p>` : ""}
+    <div style="margin-top:18px">${action}</div>
+    ${plan.description ? `<div class="plan-desc">${paras(plan.description)}</div>` : ""}
+  </section>
+  <section class="section"><div class="section-head"><h2>Days</h2></div><div class="list">
+    ${plan.days.map((d, i) => `<a href="#/plans/${esc(plan.id)}/${i + 1}">
+      <span class="check ${st.done[i + 1] ? "on" : ""}">${checkIcon}</span>
+      <span class="txt"><span class="when">Day ${i + 1}</span><strong>${esc(d.title)}</strong>${d.scriptureRef ? `<small>${esc(d.scriptureRef)}</small>` : ""}</span>${chev}</a>`).join("")}
+  </div></section>
+  <section class="section"><div class="btn-row">
+    <button class="btn btn-outline" onclick="sharePlan('${esc(plan.id)}')">Share plan</button>
+    ${st.started && !st.finished ? `<button class="btn btn-outline" style="border-color:#c9c4b8;color:var(--muted)" onclick="quitPlan('${esc(plan.id)}')">Leave plan</button>` : ""}
+  </div></section>
+  ${footer()}`;
+};
+
+function planDay(plan, n, st) {
+  const d = plan.days[n - 1];
+  const done = !!st.done[n];
+  topbar({ title: plan.title, back: `#/plans/${plan.id}` });
+  return `<article class="reader">
+    <div class="date">Day ${n} of ${plan.days.length} · ${esc(plan.title)}</div>
+    <div class="bar" style="margin:10px 0 4px"><span style="width:${st.pct}%"></span></div>
+    <h1>${esc(d.title)}</h1>
+    ${d.subtitle ? `<p class="day-sub">${esc(d.subtitle)}</p>` : ""}
+    ${d.scriptureRef ? `<div class="reading"><span>Scripture reading</span>${scriptureLinks(d.scriptureRef)}</div>` : ""}
+    ${d.scripture ? `<blockquote class="verse"><p>“${esc(d.scripture)}”</p><cite>${esc(d.scriptureRef || "")}</cite></blockquote>` : ""}
+    ${d.truth ? `<blockquote class="verse truth"><cite>Today's Truth</cite><p>${esc(d.truth)}</p></blockquote>` : ""}
+    <div class="body">${paras(d.body || "")}</div>
+    ${d.reflection ? `<div class="box rich"><h3>Reflect and Respond</h3>${rich(d.reflection)}</div>` : ""}
+    ${d.action ? `<div class="box rich action"><h3>Today's Action</h3>${rich(d.action)}</div>` : ""}
+    ${d.prayer ? `<div class="box rich"><h3>Prayer</h3>${rich(d.prayer)}</div>` : ""}
+    ${n === plan.days.length && plan.closing ? `<div class="closing"><h3>Closing</h3>${rich(plan.closing)}</div>` : ""}
+    <button class="complete-btn ${done ? "on" : ""}" id="completeBtn" onclick="toggleDay('${esc(plan.id)}', ${n})">
+      <span class="ring">${checkIcon}</span><span class="lbl">${done ? `Day ${n} completed` : `Complete day ${n}`}</span>
+    </button>
+    <div style="display:flex;justify-content:space-between;gap:10px;margin-top:20px;font-weight:600;font-size:14px">
+      <span>${n > 1 ? `<a href="#/plans/${esc(plan.id)}/${n - 1}">← Day ${n - 1}</a>` : ""}</span>
+      <span>${n < plan.days.length ? `<a href="#/plans/${esc(plan.id)}/${n + 1}" id="nextDay">Day ${n + 1} →</a>` : `<a href="#/plans/${esc(plan.id)}">Plan overview →</a>`}</span>
+    </div>
+  </article>${footer()}`;
+}
+
+window.beginPlan = id => { startPlan(id); location.hash = `#/plans/${id}/1`; };
+window.restartPlan = id => { if (confirm("Start this plan over? Your checkmarks for this plan will be cleared.")) { startPlan(id); location.hash = `#/plans/${id}/1`; } };
+window.quitPlan = id => { if (confirm("Leave this plan? Your progress in it will be cleared.")) { leavePlan(id); location.hash = "#/devotionals"; } };
+
+window.toggleDay = (id, n) => {
+  const plan = planById(id);
+  const on = !planStatus(plan).done[n];
+  const finishedNow = setDayDone(id, n, on);
+  const btn = document.getElementById("completeBtn");
+  if (btn) {
+    btn.classList.toggle("on", on);
+    btn.querySelector(".lbl").textContent = on ? `Day ${n} completed` : `Complete day ${n}`;
+  }
+  const st = planStatus(plan);
+  const bar = document.querySelector(".reader .bar span");
+  if (bar) bar.style.width = st.pct + "%";
+  if (!on) return;
+  if (finishedNow) {
+    toast(`You finished ${plan.title}! Well done.`);
+    setTimeout(() => { location.hash = `#/plans/${id}`; }, 1400);
+  } else {
+    const s = streak();
+    toast(`Day ${n} done · ${st.doneCount} of ${st.total}${s > 1 ? ` · ${s}-day streak` : ""}`);
+  }
+};
+
+window.sharePlan = async id => {
+  const p = planById(id);
+  const url = location.href.split("#")[0] + "#/plans/" + id;
+  const text = `${p.title}: a ${p.days.length}-day devotional plan from Hope Community Church`;
   try {
-    if (navigator.share) await navigator.share({ title: d.title, text, url });
+    if (navigator.share) await navigator.share({ title: p.title, text, url });
     else { await navigator.clipboard.writeText(`${text}\n${url}`); toast("Link copied"); }
   } catch { /* user cancelled */ }
 };
@@ -310,18 +519,22 @@ function footer() {
 
 /* ---------- router ---------- */
 function route() {
-  const [, name = "home", sub] = (location.hash || "#/home").split("/");
+  const [, name = "home", sub, sub2] = (location.hash || "#/home").split("/");
   const view = views[name] || views.home;
-  $view.innerHTML = view(sub ? decodeURIComponent(sub) : undefined);
-  document.querySelectorAll("#tabbar a").forEach(a => a.classList.toggle("active", a.dataset.tab === (views[name] ? name : "home")));
+  const dec = x => (x ? decodeURIComponent(x) : undefined);
+  const html = view(dec(sub), dec(sub2));
+  if (html === "") return; // the view redirected
+  $view.innerHTML = html;
+  const tab = name === "plans" ? "devotionals" : views[name] ? name : "home";
+  document.querySelectorAll("#tabbar a").forEach(a => a.classList.toggle("active", a.dataset.tab === tab));
   window.scrollTo(0, 0);
 }
 
 async function boot() {
   try {
     const get = f => fetch("content/" + f, { cache: "no-cache" }).then(r => r.json());
-    const [app, updates, devos] = await Promise.all([get("app.json"), get("updates.json"), get("devotionals.json")]);
-    state.app = { ...app, ...updates }; state.devos = devos;
+    const [app, updates, plans] = await Promise.all([get("app.json"), get("updates.json"), get("plans.json").catch(() => [])]);
+    state.app = { ...app, ...updates }; state.plans = Array.isArray(plans) ? plans : [];
     state.app.announcements = state.app.announcements || [];
     state.app.series = state.app.series || [];
   } catch (e) {
