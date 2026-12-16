@@ -1,5 +1,7 @@
 # Hope Community Church App
 
+**Live app:** https://hopemidland.netlify.app · **Editor:** https://hopemidland.netlify.app/admin
+
 An installable web app (PWA) styled to match hccmidland.com. People add it to their phone's home screen and it opens full screen like a regular app.
 
 ## Making edits once it's live
