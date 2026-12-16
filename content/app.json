@@ -1,0 +1,157 @@
+{
+  "church": {
+    "name": "Hope Community Church",
+    "tagline": "Hope for Every Home",
+    "address": "3125 Travis Avenue, Midland, TX 79701",
+    "addressNote": "One block north of Wall Street",
+    "mapsUrl": "https://maps.google.com/?q=3125+Travis+Avenue+Midland+TX+79701",
+    "serviceTimes": [
+      "8:30 AM",
+      "10:00 AM",
+      "11:30 AM"
+    ],
+    "onlineService": "YouTube Live, Sundays at 10:00 AM",
+    "website": "https://hccmidland.com",
+    "facebook": "https://www.facebook.com/hopemidlandtx",
+    "instagram": "https://www.instagram.com/hopemidlandtx",
+    "youtube": "https://www.youtube.com/@hopemidlandtx"
+  },
+  "youtube": {
+    "channelId": "UCnn_oVv07pyrRhWD_Huf5Rg",
+    "liveUrl": "https://www.youtube.com/@hopemidlandtx/live"
+  },
+  "giving": {
+    "onlineUrl": "https://hopemidland.churchcenter.com/giving",
+    "textNumber": "+1 (844) 921-3374",
+    "textNumberRaw": "+18449213374",
+    "mail": "PO Box 4761, Midland, TX 79704",
+    "verse": "They are to do good, to be rich in good works, to be generous and ready to share.",
+    "verseRef": "1 Timothy 6:18"
+  },
+  "groups": [
+    {
+      "name": "Hope Students",
+      "when": "Wednesdays · 7 PM",
+      "detail": "Grades 7–12. Doors open 6:30 PM, done by 8 PM. Games, worship and a relevant message.",
+      "link": "https://hccmidland.com/students/"
+    },
+    {
+      "name": "Young Adults",
+      "when": "Sundays · 6:30 PM",
+      "detail": "Meets Sunday nights throughout the year.",
+      "link": "https://hccmidland.com/groups/"
+    },
+    {
+      "name": "Life Groups",
+      "when": "Throughout the week",
+      "detail": "An easy place to belong and meet lifelong friends.",
+      "link": "https://hccmidland.com/lifegroups/"
+    },
+    {
+      "name": "Ladies' Dinner",
+      "when": "Tuesdays · 6:30 PM",
+      "detail": "Scheduled throughout the year.",
+      "link": "https://hccmidland.com/groups/"
+    },
+    {
+      "name": "Men's Bible Study",
+      "when": "Tuesdays · 6 AM",
+      "detail": "Scheduled throughout the year.",
+      "link": "https://hccmidland.com/groups/"
+    },
+    {
+      "name": "Sunday Morning Groups",
+      "when": "During services",
+      "detail": "Groups that meet during Sunday services.",
+      "link": "https://hccmidland.com/lifegroups/"
+    }
+  ],
+  "nextSteps": [
+    {
+      "name": "Salvation",
+      "detail": "Start with Jesus. Let us know about your decision.",
+      "link": "https://hccmidland.com/salvation/"
+    },
+    {
+      "name": "Baptism",
+      "detail": "An outward expression of an inward reality. Register for the baptism class.",
+      "link": "https://hccmidland.com/baptism/"
+    },
+    {
+      "name": "Equip",
+      "detail": "Learn about Hope, discover your design, find a team. After the 11:30 service.",
+      "link": "https://hccmidland.com/equip/"
+    },
+    {
+      "name": "Join a Group",
+      "detail": "Life is better together.",
+      "link": "https://hccmidland.com/groups/"
+    },
+    {
+      "name": "Dream Team",
+      "detail": "Use your gifts to serve others.",
+      "link": "https://hccmidland.com/dream-team/"
+    }
+  ],
+  "staff": [
+    {
+      "name": "Jon Slayden",
+      "role": "Lead Pastor"
+    },
+    {
+      "name": "Brady Harmon",
+      "role": "Worship Pastor"
+    },
+    {
+      "name": "Keith Graves",
+      "role": "Student Pastor"
+    },
+    {
+      "name": "Kristy Slayden",
+      "role": "Ladies' & Kids Ministry Director"
+    },
+    {
+      "name": "Beckey Jacobs",
+      "role": "Office Admin"
+    },
+    {
+      "name": "Susan Morris",
+      "role": "Finances"
+    },
+    {
+      "name": "Bailey Harmon",
+      "role": "Kids Admin"
+    },
+    {
+      "name": "Skyler Harmeyer",
+      "role": "Kids Admin & Young Adults"
+    }
+  ],
+  "values": [
+    {
+      "name": "Excellence",
+      "text": "We always bring our best to create relevant environments that honor God and inspire people.",
+      "ref": "1 Corinthians 10:31"
+    },
+    {
+      "name": "Unity",
+      "text": "“We” is better than “me.” We are better together.",
+      "ref": "1 Corinthians 1:10; John 17:23"
+    },
+    {
+      "name": "Life Change",
+      "text": "Daily, we choose God’s way over the world’s way.",
+      "ref": "Romans 12:1-2"
+    },
+    {
+      "name": "Community",
+      "text": "This community will be built through real relationships.",
+      "ref": "2 Timothy 2:2"
+    },
+    {
+      "name": "Prayer",
+      "text": "We believe that prayer works and aligns our heart with the heart of God.",
+      "ref": "Hebrews 4:16"
+    }
+  ]
+}

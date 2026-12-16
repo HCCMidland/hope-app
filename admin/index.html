@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Hope App Editor</title>
+  <link rel="icon" href="../assets/icon-192.png">
+</head>
+<body>
+  <script src="https://unpkg.com/decap-cms@^3.0.0/dist/decap-cms.js"></script>
+  <script>
+    // Show devotional previews in the app's own style
+    CMS.registerPreviewStyle("../styles.css");
+    CMS.registerPreviewStyle("https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,400;0,600;0,700;1,400&display=swap");
+    const h = window.h;
+    CMS.registerPreviewTemplate("devotionals", ({ entry }) => {
+      const g = k => entry.getIn(["data", k]) || "";
+      const paras = s => String(s).split(/\n\s*\n/).filter(Boolean).map(p => h("p", {}, p.trim()));
+      return h("article", { className: "reader", style: { background: "#f8f6f0", minHeight: "100vh" } },
+        h("div", { className: "date" }, g("date") + (g("series") ? " · " + g("series") : "")),
+        h("h1", {}, g("title") || "Untitled"),
+        h("div", { className: "by" }, g("author")),
+        g("scripture") ? h("blockquote", { className: "verse" }, h("p", {}, "“" + g("scripture") + "”"), h("cite", {}, g("scriptureRef"))) : null,
+        h("div", { className: "body" }, ...paras(g("body"))),
+        g("reflection") ? h("div", { className: "box" }, h("h3", {}, "Reflect"), h("p", {}, g("reflection"))) : null,
+        g("prayer") ? h("div", { className: "box" }, h("h3", {}, "Pray"), h("p", {}, g("prayer"))) : null
+      );
+    });
+  </script>
+</body>
+</html>

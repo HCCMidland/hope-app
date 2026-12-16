@@ -1,0 +1,79 @@
+# Editor for the Hope Community Church app (Decap CMS).
+# Staff sign in with GitHub at <your-site>/admin, write, and click Publish.
+backend:
+  name: github
+  repo: HCCMidland/hope-app
+  branch: main
+  commit_messages:
+    create: "New devotional: {{slug}}"
+    update: "Update {{collection}} “{{slug}}”"
+    delete: "Delete {{collection}} “{{slug}}”"
+    uploadMedia: "Upload “{{path}}”"
+    deleteMedia: "Delete “{{path}}”"
+
+site_url: /
+display_url: /
+logo_url: /assets/icon-192.png
+media_folder: assets/uploads
+public_folder: /assets/uploads
+
+collections:
+  - name: devotionals
+    label: Devotionals
+    label_singular: Devotional
+    description: "Devotionals with a future date stay hidden in the app until that day."
+    folder: content/devotionals
+    create: true
+    extension: json
+    format: json
+    slug: "{{fields.date}}-{{slug}}"
+    identifier_field: title
+    summary: "{{date}} · {{title}}"
+    sortable_fields: ["date", "title"]
+    fields:
+      - { label: "Publish date", name: date, widget: datetime, format: "YYYY-MM-DD", date_format: "YYYY-MM-DD", time_format: false, picker_utc: true }
+      - { label: "Title", name: title, widget: string }
+      - { label: "Author", name: author, widget: string, default: "Hope Community Church" }
+      - { label: "Series", name: series, widget: string, required: false, hint: "Optional, e.g. The Story of Joseph" }
+      - { label: "Scripture reference", name: scriptureRef, widget: string, hint: "e.g. Genesis 50:20" }
+      - { label: "Scripture text", name: scripture, widget: text, required: false }
+      - { label: "Devotional", name: body, widget: text, hint: "Leave a blank line between paragraphs." }
+      - { label: "Reflect (a question)", name: reflection, widget: text, required: false }
+      - { label: "Pray", name: prayer, widget: text, required: false }
+
+  - name: updates
+    label: "Announcements & Sermons"
+    files:
+      - name: updates
+        label: "Announcements & Sermon Series"
+        file: content/updates.json
+        format: json
+        fields:
+          - label: "Announcements (Home screen)"
+            name: announcements
+            widget: list
+            required: false
+            summary: "{{fields.title}}"
+            fields:
+              - { label: "Title", name: title, widget: string }
+              - { label: "Text", name: text, widget: text }
+              - { label: "Link", name: link, widget: string, required: false }
+              - { label: "Link button text", name: linkLabel, widget: string, required: false, default: "Learn more" }
+              - { label: "Hide after", name: showUntil, widget: datetime, required: false, format: "YYYY-MM-DD", date_format: "YYYY-MM-DD", time_format: false, picker_utc: true, hint: "The announcement disappears after this date." }
+          - label: "Current series"
+            name: currentSeries
+            widget: object
+            fields:
+              - { label: "Title", name: title, widget: string }
+              - { label: "Subtitle", name: subtitle, widget: string, required: false }
+              - { label: "Image", name: image, widget: image }
+              - { label: "YouTube playlist ID", name: playlistId, widget: string, required: false, hint: "The part after list= in the playlist link. Leave empty to play the newest uploads." }
+          - label: "Past series"
+            name: series
+            widget: list
+            summary: "{{fields.title}}"
+            hint: "Newest first. Move the current series here when a new one starts."
+            fields:
+              - { label: "Title", name: title, widget: string }
+              - { label: "Image", name: image, widget: image }
+              - { label: "YouTube playlist ID", name: playlistId, widget: string }
