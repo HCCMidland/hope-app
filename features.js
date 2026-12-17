@@ -11,7 +11,7 @@ const LS = {
 };
 const KEYS = { saved: "hcc-saved", notes: "hcc-notes", prayers: "hcc-prayers", settings: "hcc-settings",
   dayNotes: "hcc-day-notes", recent: "hcc-recent", seenNew: "hcc-seen-new" };
-const WHATS_NEW_VERSION = "2026-12-17";
+const WHATS_NEW_VERSION = "2026-12-17b";
 
 const ico = {
   search: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>`,
@@ -41,10 +41,11 @@ function openSheet(html) {
   closeSheet();
   const el = document.createElement("div");
   el.className = "sheet-wrap"; el.id = "sheet";
-  el.innerHTML = `<div class="sheet-bg" onclick="closeSheet()"></div><div class="sheet" role="dialog" aria-modal="true"><span class="sheet-grab"></span>${html}</div>`;
+  el.innerHTML = `<div class="sheet-bg" onclick="closeSheet()"></div><div class="sheet" role="dialog" aria-modal="true"><span class="sheet-grab"></span><button class="sheet-close" onclick="closeSheet()">Done</button>${html}</div>`;
   document.body.appendChild(el);
   requestAnimationFrame(() => el.classList.add("show"));
 }
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeSheet(); });
 window.closeSheet = () => { const el = document.getElementById("sheet"); if (el) el.remove(); };
 
 /* Autosave for note boxes: <textarea oninput="autosave(this)" data-kind="notes" data-key="..."> */
@@ -364,11 +365,11 @@ function verseCard() {
     <p class="vr">${esc(v.ref)}${v.translation ? ` <span>${esc(v.translation)}</span>` : ""}</p>
     <div class="vbtns">
       <button class="btn btn-red" onclick="shareVerseImage()">${ico.share}Share</button>
-      ${ext("https://www.biblegateway.com/passage/?search=" + encodeURIComponent(v.ref.replace(/[–—]/g, "-")), "Read in context", "btn btn-ghost")}
+      <button class="btn btn-ghost" onclick="openPassage(event, '${esc(v.ref.replace(/:.*$/, ""))}')">Read in context</button>
     </div></div></section>`;
 }
-window.shareVerseImage = async () => {
-  const v = todaysVerse(); if (!v) return;
+/* A branded 4:5 image (slate, Poppins, logo), shared to Instagram, Messages and so on. */
+async function shareImage({ eyebrow, text, cite, file, shareText }) {
   toast("Making your image…");
   try {
     await Promise.all([document.fonts.load("600 60px Poppins"), document.fonts.load("700 30px Poppins")]).catch(() => {});
@@ -380,34 +381,69 @@ window.shareVerseImage = async () => {
     g.fillStyle = "#ed4452"; g.fillRect(pad, 150, 90, 10);
     g.fillStyle = "#ffb3ba"; g.font = "700 30px Poppins, Helvetica, Arial"; g.textBaseline = "top";
     if ("letterSpacing" in g) g.letterSpacing = "6px";
-    g.fillText("VERSE OF THE DAY", pad, 190);
+    g.fillText(eyebrow.toUpperCase(), pad, 190);
     if ("letterSpacing" in g) g.letterSpacing = "0px";
-    const text = `“${v.text}”`;
-    const maxW = W - pad * 2, top = 280, bottom = H - 330;
+    const maxW = W - pad * 2, bottom = H - 330;
+    let top = 280;
     let size = 72, lines = [];
-    const wrap = s => { g.font = `600 ${s}px Poppins, Helvetica, Arial`; const out = []; let line = "";
-      for (const w of text.split(" ")) { const t = line ? line + " " + w : w; if (g.measureText(t).width > maxW && line) { out.push(line); line = w; } else line = t; }
-      if (line) out.push(line); return out; };
-    for (; size >= 34; size -= 2) { lines = wrap(size); if (lines.length * size * 1.38 <= bottom - top) break; }
+    // Wraps words, keeping the writer's own line breaks.
+    const wrap = s => { g.font = `600 ${s}px Poppins, Helvetica, Arial`; const out = [];
+      for (const para of String(text).split(/\n+/)) { let line = "";
+        for (const w of para.split(" ")) { const t = line ? line + " " + w : w; if (g.measureText(t).width > maxW && line) { out.push(line); line = w; } else line = t; }
+        out.push(line); }
+      return out; };
+    for (; size >= 30; size -= 2) { lines = wrap(size); if (lines.length * size * 1.38 <= bottom - top) break; }
+    const blockH = lines.length * size * 1.38 + (cite ? 80 : 0);
+    top += Math.max(0, (bottom - 280 - blockH) * 0.4);
     g.fillStyle = "#ffffff"; g.font = `600 ${size}px Poppins, Helvetica, Arial`;
     lines.forEach((l, i) => g.fillText(l, pad, top + i * size * 1.38));
-    const refY = top + lines.length * size * 1.38 + 36;
-    g.fillStyle = "#ffb3ba"; g.font = "700 36px Poppins, Helvetica, Arial";
-    g.fillText(v.ref.toUpperCase() + (v.translation ? "  ·  " + v.translation : ""), pad, refY);
+    if (cite) {
+      g.fillStyle = "#ffb3ba"; g.font = "700 34px Poppins, Helvetica, Arial";
+      let c = cite.toUpperCase(); while (g.measureText(c).width > maxW && c.length > 4) c = c.slice(0, -2);
+      g.fillText(c === cite.toUpperCase() ? c : c.trim() + "…", pad, top + lines.length * size * 1.38 + 36);
+    }
     const logo = await new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = "assets/logo-white.png"; });
     const lh = 96, lw = logo.width * (lh / logo.height);
     g.drawImage(logo, pad, H - 96 - lh, lw, lh);
     g.fillStyle = "rgba(255,255,255,.7)"; g.font = "500 28px Poppins, Helvetica, Arial"; g.textAlign = "right";
     g.fillText("hccmidland.com", W - pad, H - 96 - lh / 2 - 14);
     const blob = await new Promise(r => cv.toBlob(r, "image/jpeg", 0.92));
-    const file = new File([blob], "verse-of-the-day.jpg", { type: "image/jpeg" });
-    if (navigator.canShare && navigator.canShare({ files: [file] })) {
-      await navigator.share({ files: [file], title: "Verse of the Day", text: `${v.text} (${v.ref})` }).catch(() => {});
+    const img = new File([blob], file, { type: "image/jpeg" });
+    if (navigator.canShare && navigator.canShare({ files: [img] })) {
+      await navigator.share({ files: [img], title: eyebrow, text: shareText }).catch(() => {});
     } else {
-      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "verse-of-the-day.jpg";
+      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = file;
       document.body.appendChild(a); a.click(); a.remove(); toast("Image saved");
     }
   } catch (e) { console.error(e); toast("Couldn't make the image"); }
+}
+window.shareVerseImage = () => {
+  const v = todaysVerse(); if (!v) return;
+  return shareImage({ eyebrow: "Verse of the Day", text: `“${v.text}”`, cite: v.ref + (v.translation ? "  ·  " + v.translation : ""),
+    file: "verse-of-the-day.jpg", shareText: `${v.text} (${v.ref})` });
+};
+
+/* Quote image from a message: type or paste a line that stood out */
+window.openQuoteMaker = key => {
+  const n = LS.get(KEYS.notes, {})[key] || {};
+  const m = /^[\w-]{11}$/.test(key) ? sermonIndex().byId.get(key) : null;
+  const sel = String(window.getSelection ? window.getSelection() : "").trim();
+  const ta = document.querySelector(`textarea[data-key="${CSS.escape(key)}"]`);
+  const picked = sel || (ta && ta.selectionEnd > ta.selectionStart ? ta.value.slice(ta.selectionStart, ta.selectionEnd).trim() : "");
+  const cite = m ? [m.speaker, m.title].filter(Boolean).join(" · ") : (n.title || "Hope Community Church");
+  window._quoteEyebrow = key.startsWith("sunday-") ? "Sunday at Hope" : (m && m.series) || "Hope Community Church";
+  openSheet(`<h3>Share a quote</h3>
+    <p class="muted">Type a line that stood out to you. We'll turn it into an image you can post or send.</p>
+    <label class="field"><span>Quote</span><textarea id="qText" rows="4" maxlength="320" placeholder="e.g. God is working even when I can't see it.">${esc(picked)}</textarea></label>
+    <label class="field"><span>Credit <em>optional</em></span><input id="qCite" value="${esc(cite)}"></label>
+    <button class="btn btn-red btn-block" onclick="makeQuote()">Make image</button>`);
+};
+window.makeQuote = () => {
+  const text = document.getElementById("qText").value.trim();
+  if (!text) { toast("Type a quote first"); return; }
+  const cite = document.getElementById("qCite").value.trim();
+  closeSheet();
+  shareImage({ eyebrow: window._quoteEyebrow || "Hope Community Church", text: `“${text.replace(/^["“]|["”]$/g, "")}”`, cite, file: "hope-quote.jpg", shareText: text });
 };
 
 /* ---------- Live / Sunday banner on Home ---------- */
@@ -432,7 +468,7 @@ function sundayNotes() {
   const label = d.toLocaleDateString("en-US", { month: "long", day: "numeric" });
   const n = LS.get(KEYS.notes, {})[key];
   return `<section class="section" style="padding-top:0"><div class="card card-pad">
-    <div class="row-between"><p class="eyebrow" style="margin:0">Sunday Notes · ${esc(label)}</p><a class="mini-link" href="#/me/notes">All notes</a></div>
+    <div class="row-between"><p class="eyebrow" style="margin:0">Sunday Notes · ${esc(label)}</p><span class="row-links"><button class="mini-link" onclick="openQuoteMaker('${key}')">Quote image</button><a class="mini-link" href="#/me/notes">All notes</a></span></div>
     <p class="muted" style="margin:4px 0 10px;font-size:13px">Watching online or sitting in the room, jot down what stands out.</p>
     ${noteBox({ kind: "notes", key, title: `Sunday, ${label}`, meta: "Sunday service", placeholder: "Scripture, big ideas, next steps…", value: n ? n.text : "" })}
   </div></section>`;
@@ -467,7 +503,7 @@ function messageExtras(m) {
       <button class="act" onclick="document.getElementById('msgNotes').scrollIntoView({behavior:'smooth',block:'center'});document.querySelector('#msgNotes textarea').focus({preventScroll:true})">${ico.note}<span>Notes</span></button>
     </div>
     <div class="card card-pad" id="msgNotes" style="margin-top:16px">
-      <div class="row-between"><p class="eyebrow" style="margin:0">My Notes</p>${n ? `<button class="mini-link" onclick="shareNote('${esc(m.id)}')">Share notes</button>` : ""}</div>
+      <div class="row-between"><p class="eyebrow" style="margin:0">My Notes</p><span class="row-links"><button class="mini-link" onclick="openQuoteMaker('${esc(m.id)}')">Quote image</button>${n ? `<button class="mini-link" onclick="shareNote('${esc(m.id)}')">Share notes</button>` : ""}</span></div>
       ${noteBox({ kind: "notes", key: m.id, title: m.title, meta: [m.series, shortDate(m.date)].filter(Boolean).join(" · "), placeholder: "Take notes as you watch. They're saved on this phone.", value: n ? n.text : "" })}
     </div>
     ${m.discussion ? `<div class="box rich" style="margin-top:16px"><h3>Talk About It</h3>${rich(m.discussion)}</div>` : ""}`;
@@ -504,6 +540,8 @@ views.me = (sub, sub2) => {
     <a href="#/devotionals"><strong>${streak()}</strong><span>Day streak</span></a>
     <a href="#/prayer/journal"><strong>${answered}</strong><span>Answered prayers</span></a>
   </div></section>
+
+  ${activityChart() ? `<section class="section" style="padding-top:0">${activityChart()}</section>` : ""}
 
   <section class="section"><div class="section-head"><h2>Saved Messages</h2>${saved.length > 3 ? `<a href="#/me/saved">See all</a>` : ""}</div>
     ${saved.length ? msgList(saved.slice(0, 3)) : `<div class="card card-pad hint">${ico.bookmark(false)}<p>Tap <strong>Save</strong> on any message to keep it here.</p></div>`}</section>
@@ -558,6 +596,7 @@ function noteEditor(key) {
       ${noteBox({ kind: "notes", key, title, meta, placeholder: "Write your notes here…", value: n ? n.text : "" })}
     </div>
     <div class="btn-row" style="margin-top:14px"><button class="btn btn-outline" onclick="shareNote('${esc(key)}')">Share</button>
+      <button class="btn btn-outline" onclick="openQuoteMaker('${esc(key)}')">Quote image</button>
       ${n ? `<button class="btn btn-outline" style="border-color:#c9c4b8;color:var(--muted)" onclick="deleteNote('${esc(key)}')">Delete</button>` : ""}</div></section>${footer()}`;
 }
 window.deleteNote = key => {
@@ -746,6 +785,9 @@ window.searchAll = q => {
     { n: "Calendar", d: "This week at Hope", h: "#/events", k: "calendar events schedule this week sunday wednesday times" },
     { n: "Sunday notes", d: "Take notes during the service", h: "#/watch/live", k: "notes sunday live sermon" },
     { n: "My Hope", d: "Saved messages, notes and settings", h: "#/me", k: "saved notes settings backup text size reminder me profile" },
+    { n: "Our Team", d: "Meet the Hope staff", h: "#/connect", k: "team staff pastor pastors who leaders" },
+    { n: "What We Value", d: "Excellence, unity, life change, community, prayer", h: "#/connect", k: "values beliefs believe about" },
+    { n: "Giving reminder", d: "A calendar reminder to give", h: "#/give", k: "giving reminder tithe" },
     { n: "Contact us", d: "Questions or prayer requests", h: state.app.church.website + "/contact-us/", k: "contact email phone office staff" },
   ].filter(p => hit(p.n, p.d, p.k));
   const groups = state.app.groups.filter(g => hit(g.name, g.when, g.detail));
@@ -789,6 +831,13 @@ const NEW_FEATURES = [
   { t: "Live & Sunday banner", d: "Home shows when we're live, a countdown before the stream, and quick Sunday notes on Sunday mornings.", h: "#/home" },
   { t: "Search everything", d: "Find messages, plans, groups, events and pages from one search.", h: "#/search" },
   { t: "Invite a friend", d: "Share service times and the address with a friend in one tap.", h: "#/home" },
+  { t: "Read Scripture in the app", d: "Tap any Bible reference in a devotional, message or verse to read the passage right there.", h: "#/plans/reset/1" },
+  { t: "Quote images", d: "Turn a line from a message into a branded image to post or text. Find Quote image next to your notes.", h: "#/watch/live" },
+  { t: "Latest message on Home", d: "The newest message, front and center.", h: "#/home" },
+  { t: "Our Team & What We Value", d: "Meet the staff and see Hope's values with their Scriptures, on the Connect tab.", h: "#/connect" },
+  { t: "Reading activity", d: "A chart in My Hope of the days you've spent in a devotional over the last 12 weeks.", h: "#/me" },
+  { t: "Giving reminder", d: "A repeating calendar reminder with a link to give, on the Give tab.", h: "#/give" },
+  { t: "Home Screen tip", d: "Shows people how to put the app on their Home Screen until the App Store app is ready.", h: "#/home" },
 ];
 views.new = () => {
   topbar({ title: "What's New", back: "#/home" });
@@ -807,3 +856,126 @@ const connectTop = () => `<section class="section" style="padding-top:4px"><div 
     <a href="#/prayer"><span class="ic">${ico.pray}</span><strong>Prayer</strong><small>How can we pray?</small></a>
     <a href="#/events"><span class="ic">${ico.cal}</span><strong>Calendar</strong><small>This week at Hope</small></a>
   </div></section>`;
+
+/* ---------- Read Scripture in the app ----------
+   Opens a passage in a sheet, from the World English Bible (public domain) via
+   bible-api.com. If that can't be reached, the link opens Bible Gateway instead. */
+const PASSAGE_KEY = "hcc-passages";
+window.openPassage = (e, ref) => {
+  if (typeof fetch !== "function") return true;
+  e.preventDefault();
+  ref = String(ref).trim();
+  const q = ref.replace(/[–—]/g, "-");
+  const bg = "https://www.biblegateway.com/passage/?search=" + encodeURIComponent(q);
+  const foot = `<div class="passage-foot"><span>World English Bible</span>${ext(bg, "Other translations →")}</div>`;
+  openSheet(`<p class="eyebrow">Scripture</p><h3>${esc(ref)}</h3><div class="passage" id="passage"><p class="muted">Loading…</p></div>${foot}`);
+  const cache = LS.get(PASSAGE_KEY, {});
+  const show = d => {
+    const el = document.getElementById("passage"); if (!el) return;
+    let ch = null;
+    el.innerHTML = d.verses.map(v => {
+      const head = ch !== null && v.chapter !== ch ? `<span class="ch">Chapter ${v.chapter}</span>` : "";
+      ch = v.chapter;
+      return `${head}<sup>${v.verse}</sup>${esc(v.text.replace(/\s+/g, " ").trim())} `;
+    }).join("");
+  };
+  if (cache[q]) return show(cache[q]), false;
+  fetch(`https://bible-api.com/${encodeURIComponent(q)}?translation=web`)
+    .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then(d => {
+      if (!d.verses || !d.verses.length) throw new Error("empty");
+      const keep = { verses: d.verses.map(v => ({ chapter: v.chapter, verse: v.verse, text: v.text })) };
+      const all = LS.get(PASSAGE_KEY, {}); const keys = Object.keys(all);
+      if (keys.length > 40) delete all[keys[0]];
+      all[q] = keep; try { LS.set(PASSAGE_KEY, all); } catch {}
+      show(keep);
+    })
+    .catch(() => {
+      const el = document.getElementById("passage");
+      if (el) el.innerHTML = `<p class="muted">Couldn't load this passage right now.</p><p>${ext(bg, "Read it on Bible Gateway →", "btn btn-red")}</p>`;
+    });
+  return false;
+};
+
+/* ---------- Connect: our team and what we value (from content/app.json) ---------- */
+function teamAndValues() {
+  const { staff = [], values = [] } = state.app;
+  const initials = n => n.split(/\s+/).map(w => w[0]).slice(0, 2).join("").toUpperCase();
+  return `${values.length ? `<section class="section"><div class="section-head"><h2>What We Value</h2></div>
+      <div class="value-list">${values.map((v, i) => `<div class="value"><span class="vn">${String(i + 1).padStart(2, "0")}</span>
+        <div><strong>${esc(v.name)}</strong><p>${esc(v.text)}</p>${v.ref ? `<small>${scriptureLinks(v.ref)}</small>` : ""}</div></div>`).join("")}</div></section>` : ""}
+    ${staff.length ? `<section class="section"><div class="section-head"><h2>Our Team</h2></div>
+      <div class="team">${staff.map((p, i) => `<div class="person"><span class="avatar a${i % 4}">${esc(initials(p.name))}</span><strong>${esc(p.name)}</strong><small>${esc(p.role)}</small></div>`).join("")}</div></section>` : ""}`;
+}
+
+/* ---------- Home: the newest message ---------- */
+function latestMessageCard() {
+  const idx = sermonIndex();
+  const m = [...idx.messages].sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")))[0];
+  if (!m) return "";
+  return `<section class="section"><div class="section-head"><h2>Latest Message</h2><a href="#/watch">All messages</a></div>
+    <a class="latest" href="#/watch/m/${esc(m.id)}">
+      <span class="li-img"><img src="${thumb(m.id).replace("mqdefault", "hqdefault")}" alt="" loading="lazy">${playIcon}</span>
+      <span class="li-txt"><small>${esc([m.series, shortDate(m.date)].filter(Boolean).join(" · "))}</small><strong>${esc(m.title)}</strong>
+        ${m.summary ? `<span>${esc(m.summary)}</span>` : ""}</span></a></section>`;
+}
+
+/* ---------- My Hope: devotional days read over the last 12 weeks ---------- */
+function activityChart() {
+  const days = new Set();
+  Object.values(allProgress()).forEach(pr => Object.values(pr.done || {}).forEach(d => days.add(d)));
+  if (!days.size) return "";
+  const end = new Date(todayISO() + "T12:00:00");
+  const start = new Date(end); start.setDate(end.getDate() - end.getDay() - 7 * 11);
+  const cells = [];
+  for (const d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
+    const iso = d.toISOString().slice(0, 10);
+    cells.push(`<i class="${days.has(iso) ? "on" : ""}${iso === todayISO() ? " today" : ""}" title="${iso}"></i>`);
+  }
+  const recent = [...days].filter(d => d >= start.toISOString().slice(0, 10)).length;
+  return `<div class="activity"><div class="row-between"><p class="eyebrow" style="margin:0">Last 12 weeks</p><small class="muted">${recent} day${recent === 1 ? "" : "s"} in the Word</small></div>
+    <div class="heat">${cells.join("")}</div></div>`;
+}
+
+/* ---------- Give: a calendar reminder to give ---------- */
+window.openGiveReminder = () => {
+  openSheet(`<h3>Giving reminder</h3>
+    <p class="muted">Adds a repeating reminder to your calendar with a link to give online.</p>
+    <div class="field"><span>How often?</span><div class="pill-choice" id="giveFreq">
+      ${[["weekly", "Every Sunday"], ["twice", "1st & 15th"], ["monthly", "Monthly (1st)"]].map(([v, l], i) => `<label><input type="radio" name="gf" value="${v}" ${i === 0 ? "checked" : ""}><span>${l}</span></label>`).join("")}
+    </div></div>
+    <label class="field"><span>Time</span><input type="time" id="giveTime" value="09:00"></label>
+    <button class="btn btn-red btn-block" onclick="addGiveReminder()">Add to my calendar</button>
+    <p class="muted fine">You can change or delete it in your calendar any time.</p>`);
+};
+window.addGiveReminder = () => {
+  const freq = (document.querySelector("#giveFreq input:checked") || {}).value || "weekly";
+  const [h, m] = (document.getElementById("giveTime").value || "09:00").split(":").map(Number);
+  const start = new Date(); start.setHours(h, m, 0, 0);
+  if (freq === "weekly") { while (start.getDay() !== 0 || start < new Date()) start.setDate(start.getDate() + 1); }
+  else { const days = freq === "twice" ? [1, 15] : [1]; while (!days.includes(start.getDate()) || start < new Date()) start.setDate(start.getDate() + 1); }
+  const rrule = freq === "weekly" ? "FREQ=WEEKLY;BYDAY=SU" : freq === "twice" ? "FREQ=MONTHLY;BYMONTHDAY=1,15" : "FREQ=MONTHLY;BYMONTHDAY=1";
+  const g = state.app.giving;
+  downloadIcs("hope-giving-reminder", makeIcs({ title: "Give to Hope", start, minutes: 15, rrule, alarmMinutes: 0, url: g.onlineUrl,
+    description: `Give online: ${g.onlineUrl}\nOr text any amount to ${g.textNumber}.` }));
+  closeSheet(); toast("Opening your calendar…");
+};
+
+/* ---------- Add to Home Screen tip (until the App Store app is out) ---------- */
+let installEvent = null;
+window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvent = e; if (location.hash.startsWith("#/home") || !location.hash) route(); });
+function installTip() {
+  const standalone = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+  if (standalone || LS.get("hcc-install-dismissed", false)) return "";
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  if (!ios && !installEvent) return "";
+  const share = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><path d="M12 3v13M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>`;
+  return `<section class="section" style="padding-top:8px"><div class="install-tip">
+    <img src="assets/apple-touch-icon.png" alt="">
+    <div><strong>Put Hope on your Home Screen</strong>
+      <small>${ios ? `In Safari, tap ${share} Share, then <b>Add to Home Screen</b>.` : "Open it like any other app, right from your phone."}</small>
+      ${ios ? "" : `<button class="btn btn-red" style="margin-top:8px;padding:8px 16px;font-size:12px" onclick="installApp()">Install</button>`}</div>
+    <button class="x" onclick="dismissInstall()" aria-label="Dismiss">×</button></div></section>`;
+}
+window.installApp = async () => { if (!installEvent) return; installEvent.prompt(); await installEvent.userChoice.catch(() => {}); installEvent = null; route(); };
+window.dismissInstall = () => { LS.set("hcc-install-dismissed", true); route(); };

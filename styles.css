@@ -453,3 +453,51 @@ button:disabled { opacity: .6; }
 .verse-card .vt.long { font-size: 15.5px; }
 .ev-time span { display: block; }
 .ev-time span + span { margin-top: 3px; }
+
+/* ---------- Scripture sheet ---------- */
+.passage { font-size: calc(16.5px * var(--rs, 1)); line-height: 1.75; color: var(--ink); margin: 10px 0 4px; }
+.passage sup { font-size: 10px; font-weight: 700; color: var(--red); margin-right: 3px; }
+.passage .ch { display: block; margin: 14px 0 4px; font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.passage-foot { display: flex; justify-content: space-between; gap: 10px; border-top: 1px solid var(--line); padding-top: 12px; margin-top: 14px; font-size: 13px; color: var(--muted); font-weight: 600; }
+.sheet { padding-top: 10px; }
+.sheet-close { position: sticky; top: 0; float: right; margin: -4px -6px 0 10px; border: 0; background: var(--white); color: var(--blue); font-size: 14px; font-weight: 700; padding: 6px 12px; border-radius: 999px; box-shadow: 0 2px 8px rgba(67,79,83,.12); z-index: 1; }
+.row-links { display: flex; gap: 14px; flex: none; }
+
+/* ---------- Connect: values and team ---------- */
+.value-list { display: grid; gap: 10px; }
+.value { display: flex; gap: 14px; background: var(--white); border-radius: 14px; padding: 14px 16px; box-shadow: 0 4px 14px rgba(67,79,83,.06); }
+.value .vn { font-size: 22px; font-weight: 800; color: var(--red); line-height: 1.1; flex: none; width: 32px; }
+.value strong { display: block; color: var(--ink); font-size: 15.5px; text-transform: uppercase; letter-spacing: .04em; }
+.value p { margin: 2px 0 4px; font-size: 14px; line-height: 1.5; }
+.value small { font-size: 12.5px; font-weight: 600; }
+.team { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+.person { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 2px; background: var(--white); border-radius: 14px; padding: 16px 10px 14px; box-shadow: 0 4px 14px rgba(67,79,83,.06); }
+.avatar { width: 54px; height: 54px; border-radius: 50%; display: grid; place-items: center; color: var(--white); font-weight: 700; font-size: 17px; letter-spacing: .04em; margin-bottom: 8px; background: var(--slate); }
+.avatar.a1 { background: var(--red); } .avatar.a2 { background: var(--blue); } .avatar.a3 { background: var(--navy); }
+.person strong { color: var(--ink); font-size: 14px; line-height: 1.25; }
+.person small { color: var(--muted); font-size: 12px; line-height: 1.35; }
+
+/* ---------- Home: latest message ---------- */
+.latest { display: block; background: var(--white); border-radius: var(--radius); overflow: hidden; color: var(--slate); box-shadow: 0 6px 20px rgba(67,79,83,.07); }
+.li-img { position: relative; display: block; aspect-ratio: 16/9; background: var(--line); }
+.li-img img { width: 100%; height: 100%; object-fit: cover; }
+.li-img .play { position: absolute; right: 14px; bottom: 14px; }
+.li-txt { display: flex; flex-direction: column; gap: 3px; padding: 14px 16px 16px; }
+.li-txt small { font-size: 11.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--red); }
+.li-txt strong { font-size: 17px; color: var(--ink); line-height: 1.3; }
+.li-txt span { font-size: 14px; color: var(--muted); line-height: 1.5; }
+
+/* ---------- My Hope: activity ---------- */
+.activity { background: var(--white); border-radius: var(--radius); padding: 14px 16px 16px; box-shadow: 0 6px 20px rgba(67,79,83,.07); }
+.activity small { font-size: 12.5px; }
+.heat { display: grid; grid-template-rows: repeat(7, 1fr); grid-auto-flow: column; gap: 4px; margin-top: 12px; }
+.heat i { display: block; aspect-ratio: 1; border-radius: 3px; background: #efece4; }
+.heat i.on { background: var(--red); }
+.heat i.today { outline: 2px solid var(--slate); outline-offset: -2px; }
+
+/* ---------- Add to Home Screen tip ---------- */
+.install-tip { position: relative; display: flex; gap: 12px; align-items: flex-start; padding: 14px 40px 14px 14px; border-radius: var(--radius); background: var(--slate); color: var(--white); }
+.install-tip img { width: 48px; height: 48px; border-radius: 12px; flex: none; }
+.install-tip strong { display: block; font-size: 15px; }
+.install-tip small { display: block; font-size: 13px; opacity: .85; line-height: 1.45; margin-top: 2px; }
+.install-tip .x { position: absolute; top: 6px; right: 8px; background: none; border: 0; color: var(--white); font-size: 24px; line-height: 1; opacity: .7; padding: 4px 8px; }

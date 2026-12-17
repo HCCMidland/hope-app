@@ -1,5 +1,5 @@
 // Offline support: app shell is cached; content JSON is fetched fresh when online.
-const CACHE = "hope-v5";
+const CACHE = "hope-v6";
 const SHELL = ["./", "index.html", "styles.css", "app.js", "features.js", "manifest.webmanifest",
   "assets/logo-white.png", "assets/hero-worship.jpg", "assets/joseph.jpg", "assets/icon-192.png"];
 

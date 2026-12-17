@@ -33,10 +33,10 @@ function rich(s = "") {
 }
 /* "Psalm 103:2; Philippians 2:14" -> links that open each passage */
 const scriptureLinks = (refs = "") => String(refs).split(";").map(r => r.trim()).filter(Boolean)
-  .map(r => `<a href="https://www.biblegateway.com/passage/?search=${encodeURIComponent(r)}" target="_blank" rel="noopener">${esc(r)}</a>`).join(" · ");
+  .map(r => `<a href="https://www.biblegateway.com/passage/?search=${encodeURIComponent(r)}" target="_blank" rel="noopener" onclick="return openPassage(event, this.textContent)">${esc(r)}</a>`).join(" · ");
 const todayISO = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
 const fmtDate = (iso, opts = { weekday: "long", month: "long", day: "numeric" }) => new Date(iso + "T12:00:00").toLocaleDateString("en-US", opts);
-const ext = (url, label, cls = "") => `<a href="${esc(url)}" target="_blank" rel="noopener" class="${cls}">${label}</a>`;
+const ext = (url, label, cls = "", aria = "") => `<a href="${esc(url)}" target="_blank" rel="noopener" class="${cls}"${aria ? ` aria-label="${esc(aria)}"` : ""}>${label}</a>`;
 const chev = `<svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg>`;
 const playIcon = `<span class="play"><svg viewBox="0 0 24 24" fill="#fff"><path d="M6 4l14 8-14 8z"/></svg></span>`;
 const yt = path => `https://www.youtube-nocookie.com/embed/${path}`;
@@ -118,7 +118,7 @@ function topbar({ title, back } = {}) {
     $top.innerHTML = `<a href="#/home" aria-label="Home"><img src="assets/logo-white.png" alt="Hope Community Church"></a><div class="spacer"></div>
       <a class="icon-btn" href="#/search" aria-label="Search">${ico.search}</a>
       <a class="icon-btn" href="#/me" aria-label="My Hope">${ico.me}</a>
-      ${ext(state.app.church.website, `<span class="icon-btn" title="Website"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg></span>`)}`;
+      ${ext(state.app.church.website, `<span class="icon-btn" title="Website"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg></span>`, "", "Church website")}`;
   }
 }
 
@@ -154,6 +154,7 @@ views.home = () => {
     </div>
   </section>
   ${whatsNewBanner()}
+  ${installTip()}
 
   ${active.length ? `<section class="section"><div class="section-head"><h2>What's Happening</h2></div><div class="stack">
     ${active.map(a => `<div class="card card-pad announce"><h3>${esc(a.title)}</h3><p>${esc(a.text)}</p>${a.link ? ext(a.link, esc(a.linkLabel || "Learn more") + " →") : ""}</div>`).join("")}
@@ -177,6 +178,8 @@ views.home = () => {
       ${planCover(featured)}
       <div class="ov"><div><span>${featured.days.length}-day plan</span><strong>${esc(featured.title)}</strong></div><span class="play"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="margin:0"><path d="m9 5 7 7-7 7"/></svg></span></div>
     </a></section>` : ""}
+
+  ${latestMessageCard()}
 
   ${thisWeekStrip()}
 
@@ -629,6 +632,7 @@ views.connect = (sub) => {
     <a class="tile" href="#/connect/kids" style="background-image:url('assets/kids.jpg');min-height:0"><div style="min-height:120px"><h3 style="font-size:17px">Hope Kids</h3></div></a>
     <a class="tile" href="https://hccmidland.com/students/" target="_blank" rel="noopener" style="background-image:url('assets/groups.jpg');min-height:0"><div style="min-height:120px"><h3 style="font-size:17px">Students</h3></div></a>
   </div></section>
+  ${teamAndValues()}
   <section class="section"><div class="list">
     <a href="#/prayer"><span class="txt"><strong>Prayer request</strong><small>Let us pray with you</small></span>${chev}</a>
     <a href="#/events"><span class="txt"><strong>Calendar</strong><small>What's happening this week</small></span>${chev}</a>
@@ -652,7 +656,8 @@ views.give = () => {
     <a href="sms:${esc(g.textNumberRaw)}"><span class="txt"><strong>Text to give</strong><small>Text any amount to ${esc(g.textNumber)}</small></span>${chev}</a>
     <div class="row"><span class="txt"><strong>On Sundays</strong><small>Give during any of our services</small></span></div>
     <div class="row"><span class="txt"><strong>By mail</strong><small>${esc(g.mail)}</small></span></div>
-  </div></section>
+  </div>
+  <button class="link-btn" style="margin-top:12px" onclick="openGiveReminder()">${ico.cal} Set a giving reminder</button></section>
   <section class="section"><div class="card card-pad">
     <p class="eyebrow">Why do we give?</p>
     <p style="margin:0 0 10px">You can't outgive God! Giving is a privilege and a pleasure, and it's always proportional to our trust in Him. Your generosity helps more people hear the hope of Jesus, find healing and grow in their faith.</p>
@@ -669,7 +674,7 @@ function footer() {
     yt: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M22 8.2a3 3 0 0 0-2-2C18.2 5.7 12 5.7 12 5.7s-6.2 0-8 .5a3 3 0 0 0-2 2A31 31 0 0 0 1.6 12 31 31 0 0 0 2 15.8a3 3 0 0 0 2 2c1.8.5 8 .5 8 .5s6.2 0 8-.5a3 3 0 0 0 2-2 31 31 0 0 0 .4-3.8 31 31 0 0 0-.4-3.8zM10 15.2V8.8l5.3 3.2z"/></svg>`,
   };
   return `<div class="footer-note">
-    <div class="socials">${ext(c.facebook, ic.fb)}${ext(c.instagram, ic.ig)}${ext(c.youtube, ic.yt)}</div>
+    <div class="socials">${ext(c.facebook, ic.fb, "", "Facebook")}${ext(c.instagram, ic.ig, "", "Instagram")}${ext(c.youtube, ic.yt, "", "YouTube")}</div>
     <p>${esc(c.name)} · ${esc(c.address)}</p>
   </div>`;
 }
