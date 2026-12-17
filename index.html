@@ -44,6 +44,14 @@
   </nav>
 
   <div class="toast" id="toast"></div>
+  <!-- Netlify reads these hidden copies to learn each form's fields. The visible forms are drawn by features.js. -->
+  <form name="prayer-request" data-netlify="true" netlify-honeypot="bot-field" hidden>
+    <input name="bot-field"><textarea name="request"></textarea><input name="name"><input name="contact"><input name="private">
+  </form>
+  <form name="connect-card" data-netlify="true" netlify-honeypot="bot-field" hidden>
+    <input name="bot-field"><input name="first"><input name="last"><input name="email"><input name="phone"><input name="visit"><input name="interests"><textarea name="message"></textarea>
+  </form>
   <script src="app.js"></script>
+  <script src="features.js"></script>
 </body>
 </html>
