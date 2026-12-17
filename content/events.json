@@ -1,0 +1,43 @@
+{
+  "weekly": [
+    {
+      "name": "Sunday Services",
+      "days": "Sunday",
+      "times": "8:30 AM, 10:00 AM, 11:30 AM",
+      "detail": "Worship and a message for everyone. Hope Kids for infants through 6th grade at every service.",
+      "link": "#/connect/kids"
+    },
+    {
+      "name": "Online Service",
+      "days": "Sunday",
+      "times": "10:00 AM",
+      "detail": "Watch live in the app or on YouTube.",
+      "location": "Online",
+      "link": "#/watch/live"
+    },
+    {
+      "name": "Young Adults",
+      "days": "Sunday",
+      "times": "6:30 PM",
+      "detail": "Meets Sunday nights throughout the year.",
+      "link": "https://hccmidland.com/groups/"
+    },
+    {
+      "name": "Hope Mother's Day Out",
+      "days": "Tuesday, Thursday",
+      "times": "9:00 AM",
+      "endTime": "2:00 PM",
+      "detail": "Ages 2–4.",
+      "link": "https://hccmidland.com/hopemdo/"
+    },
+    {
+      "name": "Hope Students",
+      "days": "Wednesday",
+      "times": "7:00 PM",
+      "endTime": "8:00 PM",
+      "detail": "Grades 7–12. Doors open 6:30 PM. Games, worship and a relevant message.",
+      "link": "https://hccmidland.com/students/"
+    }
+  ],
+  "events": []
+}

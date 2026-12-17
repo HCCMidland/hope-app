@@ -2,7 +2,7 @@
    Devotional plans, announcements and sermon series are edited at /admin (Decap CMS).
    Church info (times, groups, staff, giving) lives in content/app.json. */
 
-const state = { app: null, plans: [], messages: [], themes: {}, sermons: null };
+const state = { app: null, plans: [], messages: [], themes: {}, sermons: null, events: null, verses: [] };
 const $view = document.getElementById("view");
 const $top = document.getElementById("topbar");
 
@@ -116,6 +116,8 @@ function topbar({ title, back } = {}) {
       <div class="title">${esc(title || "")}</div>`;
   } else {
     $top.innerHTML = `<a href="#/home" aria-label="Home"><img src="assets/logo-white.png" alt="Hope Community Church"></a><div class="spacer"></div>
+      <a class="icon-btn" href="#/search" aria-label="Search">${ico.search}</a>
+      <a class="icon-btn" href="#/me" aria-label="My Hope">${ico.me}</a>
       ${ext(state.app.church.website, `<span class="icon-btn" title="Website"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg></span>`)}`;
   }
 }
@@ -133,7 +135,7 @@ views.home = () => {
     .sort((a, b) => b.st.lastActive.localeCompare(a.st.lastActive))[0];
   const featured = state.plans.find(p => !planStatus(p).started) || null;
   topbar();
-  return `
+  return `${liveBanner()}
   <section class="hero" style="background-image:url('assets/hero-worship.jpg');background-position:62% center">
     <p class="big">Welcome</p>
     <p class="sub">Sunday, Together</p>
@@ -151,10 +153,13 @@ views.home = () => {
       <a href="#/give"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20z"/></svg></span>Give</a>
     </div>
   </section>
+  ${whatsNewBanner()}
 
   ${active.length ? `<section class="section"><div class="section-head"><h2>What's Happening</h2></div><div class="stack">
     ${active.map(a => `<div class="card card-pad announce"><h3>${esc(a.title)}</h3><p>${esc(a.text)}</p>${a.link ? ext(a.link, esc(a.linkLabel || "Learn more") + " →") : ""}</div>`).join("")}
   </div></section>` : ""}
+
+  ${verseCard()}
 
   ${inProgress ? `<section class="section"><div class="section-head"><h2>Continue Your Plan</h2><a href="#/devotionals">My plans</a></div>
     <a class="plan-card" href="#/plans/${esc(inProgress.plan.id)}/${inProgress.st.nextDay}">
@@ -173,12 +178,16 @@ views.home = () => {
       <div class="ov"><div><span>${featured.days.length}-day plan</span><strong>${esc(featured.title)}</strong></div><span class="play"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="margin:0"><path d="m9 5 7 7-7 7"/></svg></span></div>
     </a></section>` : ""}
 
+  ${thisWeekStrip()}
+
   <section class="section"><div class="section-head"><h2>Current Series</h2><a href="#/watch">All messages</a></div>
     <a class="series-feature" href="#/watch/current">
       <img src="${esc(currentSeries.image)}" alt="${esc(currentSeries.title)}">
       <div class="ov"><div><span>Now playing</span><strong>${esc(currentSeries.title)}</strong></div>${playIcon}</div>
     </a>
   </section>
+
+  ${inviteCard()}
 
   <section class="section"><div class="section-head"><h2>Hope for Every Home</h2></div>
     <div class="info-grid">
@@ -214,16 +223,17 @@ function sermonIndex() {
     ...series.map((s, i) => ({ ...s, href: `#/watch/series-${i}` }))].filter(s => s.title);
   const seriesByTitle = new Map(allSeries.map(s => [s.title, s]));
 
-  const extra = new Map();
+  const extra = new Map(), talk = new Map();
   for (const m of state.themes.messages || []) {
     const id = videoIdOf(m.video);
     if (id) extra.set(id, [...(extra.get(id) || []), ...(m.themes || [])]);
+    if (id && m.discussion) talk.set(id, m.discussion);
   }
 
   const messages = state.messages.map(m => {
     const s = seriesByTitle.get(m.series);
     const themes = [...new Set([...(s?.themes || []), ...(extra.get(m.id) || [])].map(norm).filter(Boolean))];
-    return { ...m, seriesObj: s, themes };
+    return { ...m, seriesObj: s, themes, discussion: talk.get(m.id) || "" };
   });
   for (const s of allSeries) {
     s.messages = messages.filter(m => m.series === s.title);
@@ -279,6 +289,7 @@ views.watch = (sub, sub2) => {
     </div>
   </section>
 
+  ${tab === "live" ? sundayNotes() : ""}
   <section class="section" style="padding-top:0">
     <label class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
       <input type="search" id="msgSearch" placeholder="Search messages or topics" oninput="searchMessages(this.value)" autocomplete="off"></label>
@@ -346,6 +357,7 @@ function messagePage(idx, id) {
       ${m.summary ? `<p class="msg-sum">${esc(m.summary)}</p>` : ""}
       ${themeChips(m.themes)}
       <p style="margin-top:14px;font-size:14px;font-weight:600">${ext("https://www.youtube.com/watch?v=" + encodeURIComponent(m.id), "Watch on YouTube →")}</p>
+      ${messageExtras(m)}
     </article>
     ${more.length ? `<section class="section"><div class="section-head"><h2>More from ${esc(s.title)}</h2>${s.href ? `<a href="${s.href}">Series</a>` : ""}</div>${msgList(more)}</section>` : ""}
     ${footer()}`;
@@ -493,7 +505,8 @@ views.plans = (id, dayStr) => {
        <button class="btn btn-outline btn-block" style="margin-top:12px" onclick="restartPlan('${esc(plan.id)}')">Start over</button>`
     : st.started
       ? `<div class="bar"><span style="width:${st.pct}%"></span></div><p class="muted" style="margin:6px 0 14px;font-size:13px">${st.doneCount} of ${st.total} days completed</p>
-         <a class="btn btn-red btn-block" href="#/plans/${esc(plan.id)}/${st.nextDay}">Continue · Day ${st.nextDay}</a>`
+         <a class="btn btn-red btn-block" href="#/plans/${esc(plan.id)}/${st.nextDay}">Continue · Day ${st.nextDay}</a>
+         <button class="link-btn" onclick="openReminder('${esc(plan.id)}')">${ico.cal} Set a daily reminder</button>`
       : `<button class="btn btn-red btn-block" onclick="beginPlan('${esc(plan.id)}')">Start plan</button>`;
   return `
   <div class="plan-hero">${planCover(plan)}</div>
@@ -523,6 +536,7 @@ function planDay(plan, n, st) {
   return `<article class="reader">
     <div class="date">Day ${n} of ${plan.days.length} · ${esc(plan.title)}</div>
     <div class="bar" style="margin:10px 0 4px"><span style="width:${st.pct}%"></span></div>
+    ${readerTools(plan, n)}
     <h1>${esc(d.title)}</h1>
     ${d.subtitle ? `<p class="day-sub">${esc(d.subtitle)}</p>` : ""}
     ${d.scriptureRef ? `<div class="reading"><span>Scripture reading</span>${scriptureLinks(d.scriptureRef)}</div>` : ""}
@@ -533,6 +547,7 @@ function planDay(plan, n, st) {
     ${d.action ? `<div class="box rich action"><h3>Today's Action</h3>${rich(d.action)}</div>` : ""}
     ${d.prayer ? `<div class="box rich"><h3>Prayer</h3>${rich(d.prayer)}</div>` : ""}
     ${n === plan.days.length && plan.closing ? `<div class="closing"><h3>Closing</h3>${rich(plan.closing)}</div>` : ""}
+    ${dayResponse(plan, n)}
     <button class="complete-btn ${done ? "on" : ""}" id="completeBtn" onclick="toggleDay('${esc(plan.id)}', ${n})">
       <span class="ring">${checkIcon}</span><span class="lbl">${done ? `Day ${n} completed` : `Complete day ${n}`}</span>
     </button>
@@ -595,9 +610,11 @@ views.connect = (sub) => {
       </div>
     </section>${footer()}`;
   }
+  if (sub === "card") return connectCard();
   topbar();
   return `
   <section class="section" style="padding-bottom:14px"><p class="eyebrow">Get connected</p><h1 style="font-size:28px;text-transform:uppercase">There's a place for you</h1></section>
+  ${connectTop()}
   <section class="section" style="padding-top:4px"><div class="section-head"><h2>Next Steps</h2></div>
     <p class="muted" style="margin:-6px 0 14px;font-size:14px">Whether you've followed Jesus for 55 years or 5 minutes, everyone has a next step.</p>
     <div class="step-cards">
@@ -613,7 +630,9 @@ views.connect = (sub) => {
     <a class="tile" href="https://hccmidland.com/students/" target="_blank" rel="noopener" style="background-image:url('assets/groups.jpg');min-height:0"><div style="min-height:120px"><h3 style="font-size:17px">Students</h3></div></a>
   </div></section>
   <section class="section"><div class="list">
-    ${ext("https://hccmidland.com/contact-us/", `<span class="txt"><strong>Contact us</strong><small>Questions or prayer requests</small></span>${chev}`)}
+    <a href="#/prayer"><span class="txt"><strong>Prayer request</strong><small>Let us pray with you</small></span>${chev}</a>
+    <a href="#/events"><span class="txt"><strong>Calendar</strong><small>What's happening this week</small></span>${chev}</a>
+    ${ext("https://hccmidland.com/contact-us/", `<span class="txt"><strong>Contact us</strong><small>Questions for the church office</small></span>${chev}`)}
   </div></section>
   ${footer()}`;
 };
@@ -659,11 +678,13 @@ function footer() {
 function route() {
   const [, name = "home", sub, sub2] = (location.hash || "#/home").split("/");
   const view = views[name] || views.home;
+  if (typeof Speech !== "undefined") Speech.stop();
+  closeSheet();
   const dec = x => (x ? decodeURIComponent(x) : undefined);
   const html = view(dec(sub), dec(sub2));
   if (html === "") return; // the view redirected
   $view.innerHTML = html;
-  const tab = name === "plans" ? "devotionals" : views[name] ? name : "home";
+  const tab = name === "plans" ? "devotionals" : ["prayer", "events"].includes(name) ? "connect" : ["me", "search", "new"].includes(name) ? "" : views[name] ? name : "home";
   document.querySelectorAll("#tabbar a").forEach(a => a.classList.toggle("active", a.dataset.tab === tab));
   window.scrollTo(0, 0);
 }
@@ -671,8 +692,11 @@ function route() {
 async function boot() {
   try {
     const get = f => fetch("content/" + f, { cache: "no-cache" }).then(r => r.json());
-    const [app, updates, plans, messages, themes] = await Promise.all([get("app.json"), get("updates.json"), get("plans.json").catch(() => []),
-      get("messages.json").catch(() => []), get("themes.json").catch(() => ({}))]);
+    const [app, updates, plans, messages, themes, events, verses] = await Promise.all([get("app.json"), get("updates.json"), get("plans.json").catch(() => []),
+      get("messages.json").catch(() => []), get("themes.json").catch(() => ({})),
+      get("events.json").catch(() => ({})), get("verses.json").catch(() => ({}))]);
+    state.events = { weekly: (events && events.weekly) || [], events: (events && events.events) || [] };
+    state.verses = (verses && verses.verses) || [];
     state.messages = Array.isArray(messages) ? messages : [];
     state.themes = themes && typeof themes === "object" ? themes : {};
     state.app = { ...app, ...updates }; state.plans = Array.isArray(plans) ? plans : [];
@@ -682,6 +706,7 @@ async function boot() {
     $view.innerHTML = `<div class="section"><div class="card card-pad"><h3>Can't load content</h3><p class="muted">Check your connection and try again.</p></div></div>`;
     console.error(e); return;
   }
+  applySettings();
   window.addEventListener("hashchange", route);
   route();
 }

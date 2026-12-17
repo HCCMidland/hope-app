@@ -111,7 +111,7 @@ collections:
             fields:
               - { label: "Name", name: name, widget: string }
               - { label: "Short description", name: description, widget: string, required: false }
-          - label: "Message themes"
+          - label: "Message themes & discussion questions"
             name: messages
             widget: list
             summary: "{{fields.note}}"
@@ -120,3 +120,58 @@ collections:
               - { label: "YouTube link", name: video, widget: string, hint: "The message's YouTube link, e.g. https://youtu.be/abc123" }
               - { label: "Message title (for your reference)", name: note, widget: string, required: false }
               - { label: "Themes", name: themes, widget: relation, collection: themes, file: themes, search_fields: ["themes.*.name"], value_field: "themes.*.name", display_fields: ["themes.*.name"], multiple: true, required: false }
+              - { label: "Group discussion questions", name: discussion, widget: text, required: false, hint: "Optional. Shown under the message as \"Talk About It\" for groups and families. Start lines with 1. 2. 3. for a numbered list." }
+
+  - name: calendar
+    label: "Calendar"
+    files:
+      - name: events
+        label: "Weekly Schedule & Events"
+        file: content/events.json
+        format: json
+        description: "Shown on the app's Calendar page and the Home screen's This Week at Hope. People can add anything to their phone's calendar."
+        fields:
+          - label: "Every week"
+            name: weekly
+            widget: list
+            summary: "{{fields.name}} ({{fields.days}})"
+            fields:
+              - { label: "Name", name: name, widget: string }
+              - { label: "Days", name: days, widget: string, hint: "e.g. Sunday, or Tuesday, Thursday" }
+              - { label: "Start times", name: times, widget: string, hint: "e.g. 7:00 PM, or 8:30 AM, 10:00 AM, 11:30 AM" }
+              - { label: "End time", name: endTime, widget: string, required: false, hint: "Optional, e.g. 8:00 PM. Without one, calendars get a 1-hour event." }
+              - { label: "Details", name: detail, widget: string, required: false }
+              - { label: "Location", name: location, widget: string, required: false, hint: "Leave empty for the church address." }
+              - { label: "Link", name: link, widget: string, required: false, hint: "A web page, or an app page like #/connect/kids" }
+          - label: "Events"
+            name: events
+            widget: list
+            required: false
+            summary: "{{fields.date}} · {{fields.name}}"
+            hint: "One-time events. They disappear from the app after their date."
+            fields:
+              - { label: "Name", name: name, widget: string }
+              - { label: "Date", name: date, widget: datetime, format: "YYYY-MM-DD", date_format: "YYYY-MM-DD", time_format: false, picker_utc: true }
+              - { label: "Start time", name: time, widget: string, required: false, hint: "e.g. 6:30 PM. Leave empty for an all-day event." }
+              - { label: "End time", name: endTime, widget: string, required: false }
+              - { label: "Details", name: detail, widget: string, required: false }
+              - { label: "Location", name: location, widget: string, required: false, hint: "Leave empty for the church address." }
+              - { label: "Link", name: link, widget: string, required: false }
+
+  - name: verses
+    label: "Verse of the Day"
+    files:
+      - name: verses
+        label: "Verses"
+        file: content/verses.json
+        format: json
+        description: "The Home screen shows one verse a day, going through this list in order and starting over at the end."
+        fields:
+          - label: "Verses"
+            name: verses
+            widget: list
+            summary: "{{fields.ref}}"
+            fields:
+              - { label: "Reference", name: ref, widget: string, hint: "e.g. Hebrews 4:16" }
+              - { label: "Verse text", name: text, widget: text }
+              - { label: "Translation", name: translation, widget: string, required: false, hint: "e.g. NIV, ESV, WEB" }
